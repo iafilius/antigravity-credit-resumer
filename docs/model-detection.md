@@ -68,7 +68,7 @@ resolveActiveModelId()  priority waterfall
 
 When multiple VS Code windows are open simultaneously (each for a different project), all windows share the same language server process and the same trajectory pool. Without workspace scoping, a trajectory from Window A could incorrectly dominate model detection for Window B.
 
-**How it works:** Each detected process has a `workspaceId` derived from the URI of the workspace root folder (e.g. `file_Users_arjan_personal_antigravity-credit-resumer`). During Step 2, the extension locates the active transcript for the current workspace by matching the workspace URI in step 0 metadata. Transcripts from other workspaces are ignored.
+**How it works:** Each detected process has a `workspaceId` derived from the URI of the workspace root folder (e.g. `file_Users_username_projects_antigravity-credit-resumer`). During Step 2, the extension locates the active transcript for the current workspace by matching the workspace URI in step 0 metadata. Transcripts from other workspaces are ignored.
 
 ---
 
