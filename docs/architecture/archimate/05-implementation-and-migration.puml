@@ -1,0 +1,56 @@
+@startuml
+!include <archimate/Archimate>
+
+title ArchiMate 3.2 - View 05: Implementation & Migration Roadmap
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 26
+skinparam ranksep 34
+skinparam padding 6
+skinparam wrapWidth 220
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+
+left to right direction
+
+Grouping(grp_p1, "Baseline Architecture (Current v0.9.0)") {
+  Implementation_Plateau(plt_v090, "Plateau 1:\nv0.9.0 Dual-Host Platform\n- Shared Pure-Node Core (src/core/)\n- Antigravity IDE Extension (.vsix)\n- App Plugin Sidecar + Native UI (ADR-009)\n- AUX_PANE/SIDEBAR Dashboard, CLI & Skill")
+  Implementation_Deliverable(del_channels, "Distribution & Publishing Channels\n- Open VSX Registry (.vsix)\n- GitHub Releases (.vsix + .tar.gz)\n- Native App Plugin (~/.gemini/config/plugins)\n- Homebrew Tap Dual-Host Formula\n- Git Airlock (./publish/ clean mirror)")
+  Implementation_WorkPackage(wp1, "WP1: v0.9.0 Hardening, Native UI &\nTier-L Docs-as-Code Architecture\n- Cross-Host Claim Key Unification\n- ui_config.views, /preload.js, X-Sidecar-Token\n- ArchiMate 3.2 + C4 + arc42 + A4 PDF")
+}
+
+Grouping(grp_gap, "Transition Gap") {
+  Implementation_Gap(gap_main, "Capability Gap\n1. Post-Depletion Forensics:\n   No structured flight-recorder ring buffer\n2. App-Hub Auto-Model Switch:\n   modelSelectionMode=auto is IDE-only")
+}
+
+Grouping(grp_wp, "Target Work Packages") {
+  Implementation_WorkPackage(wp2, "WP2: Credit Exhaustion\nWatchdog Flight Recorder\n(add-credit-exhaustion-watchdog)\n- Local telemetry ring buffer\n- Pre-depletion slope & RPC capture\n- Offline root-cause export")
+  Implementation_WorkPackage(wp3, "WP3: App-Hub Auto-Model\nCross-Pool Failover\n- Enable modelSelectionMode=auto\n  inside HubResumerEngine\n- Cross-pool fallback (Gemini <-> 3P)\n  with safety-fuse parity")
+  Implementation_Deliverable(del_target, "Target Deliverables\n- Watchdog Flight-Recorder Engine\n- Hub Auto-Model Policy Engine\n- Extended Dashboard & CLI Views")
+}
+
+Grouping(grp_p2, "Target Architecture (v1.0+)") {
+  Implementation_Plateau(plt_target, "Plateau 2:\nWatchdog Flight Recorder &\nFull Dual-Host Auto-Model Switch\n- Automated Depletion Diagnostics\n- Cross-Pool Auto-Failover on IDE + App\n- Zero-Egress Local-First Compliance")
+}
+
+Rel_Realization_Up(wp1, del_channels)
+Rel_Realization_Up(del_channels, plt_v090)
+
+Rel_Association_Right(plt_v090, gap_main, "exhibits")
+Rel_Association_Right(gap_main, plt_target, "closed by")
+
+Rel_Triggering_Right(wp1, wp2, "enables")
+Rel_Triggering_Right(wp1, wp3, "enables")
+Rel_Realization_Down(wp2, del_target)
+Rel_Realization_Down(wp3, del_target)
+Rel_Realization_Right(del_target, plt_target, "realizes")
+
+legend bottom
+  |= ArchiMate 3.2 Implementation & Migration Viewpoint |
+  | Plateau 1 = Verified v0.9.0 reality (incl. ADR-009 Native Sidecar UI) | Plateau 2 = Planned roadmap |
+endlegend
+@enduml

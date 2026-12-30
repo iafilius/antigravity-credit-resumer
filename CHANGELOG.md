@@ -4,6 +4,28 @@ All notable changes to the Antigravity Credit Auto-Resumer extension are documen
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.8.3] — 2026-12-15
+
+### Added
+- **Dual-Window (`5-Hour` + `7-Day Weekly`) Quota Summary Tracking (`RetrieveUserQuotaSummary`)**: Selectively queries `/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary` alongside `GetUserStatus` to attach separate `fiveHourQuota` (`5h`) and `weeklyQuota` (`weekly`) buckets onto each `ModelQuotaInfo` and surface both quota windows in the status bar hover card and `npm run verify`.
+- **`WEEKLY_LIMIT` (`$(calendar) AGY: Weekly Cap`) & Adaptive Early-Renewal Polling**: Added the `WEEKLY_LIMIT` operational state and `antigravityCreditResumer.weeklyCheckIntervalMinutes` setting (default `30` minutes). When blocked by an exhausted weekly quota cap, background polling throttles cleanly to 30-minute intervals to catch early Google budget renewals days before scheduled `resetTime`, while executing immediate checks on IDE window focus and reverting to fast `checkInterval` polling within 60 minutes of `resetTime`.
+- **Tier-2 Environment CSRF Token Discovery (`ANTIGRAVITY_SERVER_CSRF_TOKEN`)**: Extended `src/process-detector.ts` to inspect candidate `agy --hub` process environments (`ps eww -p` on macOS and `/proc/<pid>/environ` on Linux) when `--csrf_token` is omitted from CLI arguments in Antigravity `v1.5.26+`.
+
+### Fixed
+- **Pre-Mutation Refill Delta Ordering & Weekly-Tail Partial Refill Unlocking**: Captured `prevRemainingFraction` and `prevFiveHourFraction` at the top of `processTick` before mutating `state.lastRemainingFraction`, enabling reliable refill detection and diagnostic logging when a 5-hour window reset is capped below `50%` by remaining weekly quota (e.g., `0.98% → 24.04%`, `≥ 10%` upward jump into `> 5%`), with a bounded retry cap per unchanged quota plateau.
+- **Interruption-Scoped Trajectory Arming (Multi-Window Thundering-Herd Prevention)**: Added `evaluateWorkspaceResumeTarget()` so `waitingForRefill` and automatic `"continue"` dispatch arm exclusively when the workspace's root conversation terminated with `EXECUTOR_TERMINATION_REASON_ERROR` (on root or a recent child subagent) or was recently observed in `CASCADE_RUN_STATUS_RUNNING` prior to depletion—keeping idle background windows with completed (`EXECUTOR_TERMINATION_REASON_NO_TOOL_CALL`) chats quiet when shared pool quota refills.
+- **Proto3 `0.0` Quota Normalization, `disabled: true` Filtering & Legacy `planStatus` Guard**: Normalized omitted Proto3 `remainingFraction` fields to `0.0` whenever metered `quotaInfo` / `resetTime` is present (preventing `0%` models from appearing as `100%` / `∞`), excluded `disabled: true` models from `auto`-switch candidates, and prevented zero legacy `planStatus` credit counters from forcing exhaustion when model `remainingFraction > 5%`.
+- **WAN/DNS Outage Resilience (`API_DARK` vs `SCHEMA_DRIFT` Separation)**: Treated HTTP 200 `{ userStatus }` responses with transient empty `clientModelConfigs: []` and live-PID `GetUserStatus` port timeouts as `API_DARK` (`$(plug) AGY: Reconnecting...`) while preserving `waitingForRefill`, reserving `SCHEMA_DRIFT` alerts strictly for HTTP `400/404/501`, incompatible JSON structures, or total process-discovery misses.
+- **Modern `PLANNER_RESPONSE.model` (`modelId`) Active Model Resolution**: Updated `parseModelFromSettingsChange`, `mapModelLabelToModelId`, and `resolveActiveModelId` to match `PLANNER_RESPONSE` `"model"` slugs (e.g., `"gemini-4-carbon-medium"`) against `clientModelConfigs[*].modelId` from the workspace's active root conversation transcript (preferring root conversations over child subagents), fixing status bar mismatches on Antigravity `v1.5.26+` where `<USER_SETTINGS_CHANGE>` blocks are no longer injected on every UI model selection.
+
+## [0.8.2] — 2026-11-12
+
+### Added
+- **Generic Element-Family & `(XHigh)` Tier Short Labels (`getShortModelLabel`)**: Generalized Gemini model label formatting so `Gemini 4 Carbon (Medium/High/Low)` (`4 Carbon-M`/`-H`/`-L`), `Gemini 4 Hydrogen (XHigh/High/Medium/Low)` (`4 Hydrogen-XH`/`-H`/`-M`/`-L`), `Orchestrator`, and future element-named Gemini families render concisely in the status bar without requiring hardcoded model lists, while normalizing tier suffixes during `auto` model-switch family matching.
+
+### Fixed
+- **Cold-Start Default Model Resolution (`selectDeterministicDefaultModel`)**: Updated cold-start fallback selection to respect any `(Medium)` Gemini `defaultOverrideModelConfig` placeholder (such as `MODEL_PLACEHOLDER_M437` → `Gemini 4 Carbon (Medium)`) and prioritize modern Gemini 4+ `(Medium)` models ahead of legacy `Gemini 3.8 Flash (Medium)` when no server override is provided.
+
 ## [0.8.1] — 2026-10-30
 
 ### Added

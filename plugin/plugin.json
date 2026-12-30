@@ -1,0 +1,13 @@
+{
+  "name": "antigravity-credit-resumer",
+  "displayName": "Antigravity Credit Auto-Resumer",
+  "version": "0.9.0",
+  "description": "Monitors Antigravity 5-hour and weekly quota pools and automatically resumes quota-interrupted conversations with staggered dispatch and an overflow safety fuse.",
+  "author": "Arjan Filius",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my current Antigravity 5-hour and weekly credit quota pools",
+    "List any armed interrupted conversations or overflow safety-fuse alerts",
+    "Switch credit resumer overflowPolicy to cap with maxConcurrentResumes 10"
+  ]
+}

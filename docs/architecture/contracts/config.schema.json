@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iafilius/antigravity-credit-resumer/schemas/config.schema.json",
+  "title": "ResumerConfig",
+  "description": "Validated runtime configuration persisted at ~/.gemini/antigravity-credit-resumer/config.json and returned by validateResumerConfig().",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "modelSelectionMode",
+    "resumePrompt",
+    "checkInterval",
+    "weeklyCheckIntervalMinutes",
+    "maxConcurrentResumes",
+    "overflowPolicy",
+    "resumeStaggerSeconds",
+    "notificationsEnabled",
+    "debugLogging"
+  ],
+  "properties": {
+    "modelSelectionMode": {
+      "type": "string",
+      "enum": ["stick", "auto"],
+      "description": "Model handling when credits deplete: stick waits for the active model pool, auto cycles in IDE host."
+    },
+    "resumePrompt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Non-empty prompt string sent to resume interrupted conversations."
+    },
+    "checkInterval": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 3600,
+      "description": "Steady-state quota polling interval in seconds."
+    },
+    "weeklyCheckIntervalMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "description": "Adaptive backoff polling interval in minutes while weekly-capped."
+    },
+    "maxConcurrentResumes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Maximum number of armed conversations allowed in a single refill dispatch batch."
+    },
+    "overflowPolicy": {
+      "type": "string",
+      "enum": ["halt", "cap"],
+      "description": "Safety-fuse policy when armed candidates exceed maxConcurrentResumes."
+    },
+    "resumeStaggerSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300,
+      "description": "Delay in seconds inserted between consecutive dispatches in a refill batch."
+    },
+    "notificationsEnabled": {
+      "type": "boolean",
+      "description": "Whether desktop/toast notifications are enabled for resume and safety-fuse events."
+    },
+    "debugLogging": {
+      "type": "boolean",
+      "description": "Whether verbose diagnostic logging is enabled."
+    }
+  }
+}

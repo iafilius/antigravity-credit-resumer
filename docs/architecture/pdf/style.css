@@ -1,0 +1,294 @@
+/*
+ * Executive A4 Print Stylesheet for WeasyPrint
+ * Antigravity Credit Auto-Resumer v0.9.0 — Solution Architecture
+ */
+
+@page {
+  size: A4;
+  margin: 16mm 15mm 16mm 15mm;
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: -apple-system, Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #64748B;
+  }
+}
+
+@page :first {
+  @bottom-right {
+    content: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 9.3pt;
+  line-height: 1.41;
+  color: #1E293B;
+  background-color: #FFFFFF;
+}
+
+/* Pandoc document title block: PDF metadata is carried by --metadata title;
+   the combined Markdown supplies its own executive H1 cover heading & metadata bar. */
+header#title-block-header {
+  display: none;
+}
+
+/* Headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #0F172A;
+  font-weight: 700;
+  line-height: 1.25;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h1 {
+  font-size: 15.5pt;
+  margin: 10pt 0 6pt 0;
+  padding-bottom: 4pt;
+  border-bottom: 1.5pt solid #2563EB;
+}
+
+h2 {
+  font-size: 12.2pt;
+  margin: 8.5pt 0 4pt 0;
+  padding: 1pt 0 2pt 6pt;
+  border-left: 3pt solid #2563EB;
+  border-bottom: 0.5pt solid #CBD5E1;
+}
+
+h3 {
+  font-size: 10.5pt;
+  margin: 9pt 0 3.5pt 0;
+  color: #0F172A;
+}
+
+h4 {
+  font-size: 9.5pt;
+  margin: 7pt 0 2.5pt 0;
+  color: #334155;
+}
+
+/* Pagination orphan/widow controls */
+body,
+p,
+li,
+pre {
+  orphans: 3;
+  widows: 3;
+}
+
+/* Body prose and lists */
+p {
+  margin: 0 0 5.5pt 0;
+}
+
+h2 + p {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+figure + p {
+  margin-top: 2pt;
+  font-size: 8.3pt;
+  color: #475569;
+}
+
+ul,
+ol {
+  margin: 3pt 0 8pt 0;
+  padding-left: 16pt;
+}
+
+li {
+  margin-bottom: 1.5pt;
+}
+
+li > ul,
+li > ol {
+  margin-top: 2pt;
+  margin-bottom: 2pt;
+}
+
+strong {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+a {
+  color: #2563EB;
+  text-decoration: none;
+}
+
+hr {
+  border: none;
+  border-top: 0.75pt solid #CBD5E1;
+  margin: 12pt 0;
+}
+
+/* Explicit chapter and section page breaks */
+.chapter-break,
+.page-break {
+  page-break-before: always;
+  break-before: page;
+  height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.chapter-break + h1,
+.page-break + h1 {
+  margin-top: 0;
+}
+
+/* Blockquotes and executive callouts */
+blockquote {
+  margin: 8pt 0;
+  padding: 6pt 10pt;
+  border-left: 3pt solid #2563EB;
+  background-color: #F8FAFC;
+  color: #334155;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Code blocks and inline code (never use overflow-x: hidden in WeasyPrint) */
+code {
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 8.2pt;
+  color: #0F172A;
+  background-color: #F1F5F9;
+  padding: 0.5pt 3pt;
+  border-radius: 2pt;
+}
+
+pre {
+  font-family: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 7.8pt;
+  line-height: 1.38;
+  color: #0F172A;
+  background-color: #F8FAFC;
+  border: 0.5pt solid #CBD5E1;
+  border-left: 2.5pt solid #2563EB;
+  border-radius: 3pt;
+  padding: 6.5pt 8pt;
+  margin: 7pt 0 9pt 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+pre code {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Hide raw editable Mermaid sources in print output */
+pre.mermaid,
+div.sourceCode.mermaid,
+details.mermaid-source {
+  display: none;
+}
+
+/* Compact executive tables */
+table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  max-width: 100%;
+  font-size: 7.9pt;
+  line-height: 1.32;
+  margin: 5pt 0 7pt 0;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+th,
+td,
+td code,
+th code {
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+}
+
+thead th {
+  background-color: #F1F5F9;
+  color: #0F172A;
+  font-weight: 600;
+  text-align: left;
+  padding: 4pt 5pt;
+  border: 0.5pt solid #CBD5E1;
+}
+
+tbody td {
+  padding: 3pt 5pt;
+  border: 0.5pt solid #CBD5E1;
+  vertical-align: top;
+  color: #1E293B;
+}
+
+td code,
+th code {
+  font-size: 7.4pt;
+  word-break: break-all;
+}
+
+tbody tr:nth-child(even) td {
+  background-color: #F8FAFC;
+}
+
+/* Diagrams, figures, and images */
+figure {
+  margin: 5pt 0 6pt 0;
+  padding: 0;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+figcaption {
+  margin-top: 2pt;
+  font-size: 8pt;
+  color: #64748B;
+  font-style: italic;
+}
+
+img {
+  max-width: 100%;
+  max-height: 106mm;
+  width: auto;
+  height: auto;
+  display: block;
+  margin: 4pt auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}

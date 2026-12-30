@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iafilius/antigravity-credit-resumer/schemas/state.schema.json",
+  "title": "PluginStateSnapshot",
+  "description": "Atomic state snapshot persisted at ~/.gemini/antigravity-credit-resumer/state.json and served by GET /api/state. Explicitly forbids credential fields such as csrfToken.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "pid",
+    "hostKind",
+    "operationalState",
+    "updatedAt",
+    "updatedAtMs",
+    "pollIntervalSeconds",
+    "pools",
+    "armedConversations",
+    "recentEvents",
+    "config"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hostKind": {
+      "type": "string",
+      "enum": ["ide", "app", "cli", "unknown"]
+    },
+    "hubPid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hubPort": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "dashboardUrl": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operationalState": {
+      "type": "string",
+      "enum": [
+        "INITIALIZING",
+        "MONITORING",
+        "LOW_QUOTA",
+        "WAITING_FOR_REFILL",
+        "WEEKLY_LIMIT",
+        "DISPATCHING_BATCH",
+        "OVERFLOW_HALTED",
+        "API_DARK",
+        "SCHEMA_DRIFT"
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updatedAtMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "nextPollAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pollIntervalSeconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gemini", "3p"],
+      "properties": {
+        "gemini": { "$ref": "#/$defs/PoolSnapshot" },
+        "3p": { "$ref": "#/$defs/PoolSnapshot" }
+      }
+    },
+    "armedConversations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/HubTrackedConversation" }
+    },
+    "activeOverflowAlert": {
+      "$ref": "#/$defs/OverflowAlert"
+    },
+    "recentEvents": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/HubResumeEvent" }
+    },
+    "config": {
+      "$ref": "#/$defs/ResumerConfig"
+    }
+  },
+  "$defs": {
+    "QuotaPoolKey": {
+      "type": "string",
+      "enum": ["gemini", "3p"]
+    },
+    "PoolSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool",
+        "displayName",
+        "waitingForRefill",
+        "weeklyCapped"
+      ],
+      "properties": {
+        "pool": { "$ref": "#/$defs/QuotaPoolKey" },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effectiveFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fiveHourFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fiveHourResetTime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fiveHourDisabled": {
+          "type": "boolean"
+        },
+        "weeklyFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "weeklyResetTime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "waitingForRefill": {
+          "type": "boolean"
+        },
+        "weeklyCapped": {
+          "type": "boolean"
+        }
+      }
+    },
+    "HubTrackedConversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cascadeId",
+        "summary",
+        "quotaPool",
+        "status",
+        "lastModifiedTimeMs"
+      ],
+      "properties": {
+        "cascadeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "workspaceUri": {
+          "type": "string"
+        },
+        "quotaPool": { "$ref": "#/$defs/QuotaPoolKey" },
+        "modelId": {
+          "type": "string"
+        },
+        "modelLabel": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "terminationReason": {
+          "type": "string"
+        },
+        "lastModifiedTimeMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "armedAtMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "armedReason": {
+          "type": "string",
+          "enum": ["termination_error", "recently_live_before_depletion"]
+        }
+      }
+    },
+    "OverflowAlertCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cascadeId",
+        "summary",
+        "lastModifiedTimeMs",
+        "action"
+      ],
+      "properties": {
+        "cascadeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "workspaceUri": {
+          "type": "string"
+        },
+        "lastModifiedTimeMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "armedReason": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["halted", "resumed", "skipped"]
+        }
+      }
+    },
+    "OverflowAlert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "timestamp",
+        "quotaPool",
+        "policy",
+        "maxConcurrentResumes",
+        "totalCandidates",
+        "resumedCount",
+        "skippedCount",
+        "acknowledged",
+        "message",
+        "candidates"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quotaPool": { "$ref": "#/$defs/QuotaPoolKey" },
+        "policy": {
+          "type": "string",
+          "enum": ["halt", "cap"]
+        },
+        "maxConcurrentResumes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalCandidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resumedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidates": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OverflowAlertCandidate" }
+        }
+      }
+    },
+    "HubResumeEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timestamp",
+        "cascadeId",
+        "quotaPool",
+        "prompt",
+        "outcome"
+      ],
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cascadeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "quotaPool": { "$ref": "#/$defs/QuotaPoolKey" },
+        "modelLabel": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failed",
+            "skipped_claimed",
+            "skipped_not_idle",
+            "halted_overflow",
+            "skipped_capped"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "ResumerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelSelectionMode",
+        "resumePrompt",
+        "checkInterval",
+        "weeklyCheckIntervalMinutes",
+        "maxConcurrentResumes",
+        "overflowPolicy",
+        "resumeStaggerSeconds",
+        "notificationsEnabled",
+        "debugLogging"
+      ],
+      "properties": {
+        "modelSelectionMode": {
+          "type": "string",
+          "enum": ["stick", "auto"]
+        },
+        "resumePrompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checkInterval": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "weeklyCheckIntervalMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "maxConcurrentResumes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "overflowPolicy": {
+          "type": "string",
+          "enum": ["halt", "cap"]
+        },
+        "resumeStaggerSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "debugLogging": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

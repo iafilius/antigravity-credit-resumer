@@ -1,0 +1,116 @@
+shape: sequence_diagram
+
+title: "End-to-End Dual-Host Runtime & Cross-Host Atomic Claim Sequence (v0.9.0)" {
+  near: top-center
+  shape: text
+  style: {
+    font-size: 22
+    bold: true
+    font-color: "#0F172A"
+  }
+}
+
+ide: "Antigravity IDE Adapter\n(extension.ts + AutoResumer)" {
+  style: {
+    fill: "#EFF6FF"
+    stroke: "#2563EB"
+    font-color: "#1E3A8A"
+    bold: true
+  }
+}
+
+sidecar: "Antigravity App Sidecar\n(sidecar-main.ts + HubEngine)" {
+  style: {
+    fill: "#ECFDF5"
+    stroke: "#059669"
+    font-color: "#065F46"
+    bold: true
+  }
+}
+
+hub: "Local Loopback Connect-RPC\n(127.0.0.1 IDE LS / App Hub)" {
+  style: {
+    fill: "#F5F3FF"
+    stroke: "#7C3AED"
+    font-color: "#4C1D95"
+    bold: true
+  }
+}
+
+claims: "Atomic O_EXCL Claim Ledger\n(~/.gemini/.../claims/*.lock)" {
+  style: {
+    fill: "#FFFBEB"
+    stroke: "#D97706"
+    font-color: "#92400E"
+    bold: true
+  }
+}
+
+state: "State & Config Store\n(~/.gemini/.../state.json)" {
+  style: {
+    fill: "#F1F5F9"
+    stroke: "#475569"
+    font-color: "#0F172A"
+    bold: true
+  }
+}
+
+ui: "Antigravity.app UI Iframe\n(SIDEBAR/AUX_PANE) & CLI" {
+  style: {
+    fill: "#FDF2F8"
+    stroke: "#BE185D"
+    font-color: "#831843"
+    bold: true
+  }
+}
+
+phase1: "1. Discovery & Dual-Window Telemetry Polling (60s / 30m Weekly)" {
+  ide -> hub: "POST /GetUserStatus (X-Codeium-Csrf-Token)"
+  hub -> ide: "200 OK (models, remainingFraction, planStatus)"
+  ide -> hub: "POST /RetrieveUserQuotaSummary (forceRefresh)"
+  hub -> ide: "200 OK (5h & weekly quotaGroups)"
+  ide -> hub: "POST /GetAllCascadeTrajectories"
+  hub -> ide: "200 OK (workspace root chats & terminationReason)"
+
+  sidecar -> hub: "POST /GetUserStatus (env + hub_*.json hubPid)"
+  hub -> sidecar: "200 OK (userStatus)"
+  sidecar -> hub: "POST /RetrieveUserQuotaSummary (forceRefresh)"
+  hub -> sidecar: "200 OK (gemini & 3p 5h/weekly buckets)"
+  sidecar -> hub: "POST /GetAllCascadeTrajectories"
+  hub -> sidecar: "200 OK (root chats; subagents excluded)"
+}
+
+phase2: "2. Native Sidecar UI Bridge, Token Auth & Local Observability" {
+  sidecar -> state: "writeJsonAtomic(state.json) [tmp + rename]"
+  ui -> sidecar: "GET / & GET /preload.js (ANTIGRAVITY_SIDECAR_WEB_PORT)"
+  sidecar -> ui: "200 OK (Dashboard HTML + sidecar_sdk preload + host theme)"
+  ui -> sidecar: "GET /api/state (4s poll via window.sidecar.fetch)"
+  sidecar -> ui: "200 OK (PluginStateSnapshot -> setTabTitle live sync)"
+  ui -> state: "agy-resumer status [--json]"
+  state -> ui: "Pools, armed queue & staleness check"
+  ui -> sidecar: "POST /api/config or /api/alerts/ack (X-Sidecar-Token)"
+  alt_auth: "Sidecar Token Validation" {
+    sidecar -> state: "Valid token -> saveResumerConfig & persist state.json"
+    sidecar -> ui: "Missing/bad token -> HTTP 401 Unauthorized"
+  }
+}
+
+phase3: "3. Quota Refill, Overflow Fuse & Cross-Host Atomic O_EXCL Claim Race" {
+  sidecar -> sidecar: "Refill -> check Overflow Fuse (<= 10)"
+  sidecar -> hub: "POST /GetAllCascadeTrajectories (idle re-check)"
+  hub -> sidecar: "200 OK (cascadeId still idle)"
+
+  sidecar -> claims: "acquireResumeClaim(id, windowKey)\n[O_CREAT | O_EXCL, 0600]"
+  claims -> sidecar: "{ acquired: true } (Winner)"
+
+  ide -> claims: "acquireResumeClaim(id, windowKey) [race]"
+  claims -> ide: "EEXIST -> { acquired: false } (Skips)"
+
+  sidecar -> hub: "POST /SendUserCascadeMessage\n(prompt='continue', planModel)"
+  alt_rpc: "Dispatch Outcome" {
+    hub -> sidecar: "200 OK -> log success;\nsleep(5s stagger)"
+    hub -> sidecar: "429 / RESOURCE_EXHAUSTED ->\nabort batch & re-arm"
+  }
+
+  sidecar -> state: "writeJsonAtomic(state.json) [events & pools]"
+}

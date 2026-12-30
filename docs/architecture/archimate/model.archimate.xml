@@ -1,0 +1,1043 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd"
+       identifier="id-model-antigravity-credit-resumer-v090">
+  <name xml:lang="en">Antigravity Credit Auto-Resumer v0.9.0 Solution Architecture</name>
+  <documentation xml:lang="en">
+    ArchiMate 3.2 Open Exchange Format model for Antigravity Credit Auto-Resumer v0.9.0.
+    Captures Motivation, Business, Application, Technology, and Implementation &amp; Migration layers
+    for the dual-host (Antigravity IDE Extension + Antigravity App Native Plugin Sidecar with AUX_PANE/SIDEBAR UI)
+    local-first quota monitoring and automated conversation recovery platform.
+  </documentation>
+
+  <elements>
+    <!-- ==================== MOTIVATION LAYER ==================== -->
+    <element identifier="id-mot-stk-developer" xsi:type="Stakeholder">
+      <name xml:lang="en">Developer / AI Power User</name>
+      <documentation xml:lang="en">Runs long-horizon autonomous coding agents across Antigravity IDE and Antigravity App.</documentation>
+    </element>
+    <element identifier="id-mot-stk-security" xsi:type="Stakeholder">
+      <name xml:lang="en">Security &amp; Privacy Reviewer</name>
+      <documentation xml:lang="en">Requires zero-egress local execution, strict loopback binding, and safe filesystem permissions.</documentation>
+    </element>
+
+    <element identifier="id-mot-drv-unattended" xsi:type="Driver">
+      <name xml:lang="en">Unattended Overnight AI Execution</name>
+      <documentation xml:lang="en">Long-running agentic workflows must resume seamlessly when 5-hour quota buckets refill.</documentation>
+    </element>
+    <element identifier="id-mot-drv-quota-complexity" xsi:type="Driver">
+      <name xml:lang="en">Dual-Window &amp; Dual-Pool Quota Complexity</name>
+      <documentation xml:lang="en">Separate 5-hour and weekly quota windows across Gemini and 3P (Claude/GPT) pools.</documentation>
+    </element>
+    <element identifier="id-mot-drv-privacy" xsi:type="Driver">
+      <name xml:lang="en">Zero-Cloud Local-Only Privacy</name>
+      <documentation xml:lang="en">All state, transcripts, and credentials must remain strictly on the local developer workstation.</documentation>
+    </element>
+    <element identifier="id-mot-drv-blast-radius" xsi:type="Driver">
+      <name xml:lang="en">Multi-Chat Blast-Radius Safety</name>
+      <documentation xml:lang="en">Prevent simultaneous resume storms from instantly burning freshly refilled quota.</documentation>
+    </element>
+
+    <element identifier="id-mot-asm-stalled" xsi:type="Assessment">
+      <name xml:lang="en">Quota Exhaustion Stalls Unattended Runs</name>
+    </element>
+    <element identifier="id-mot-asm-storms" xsi:type="Assessment">
+      <name xml:lang="en">Unbounded Concurrent Resumes Exhaust Refills</name>
+    </element>
+    <element identifier="id-mot-asm-dual-race" xsi:type="Assessment">
+      <name xml:lang="en">IDE &amp; App Hosts Risk Duplicate Resume Races</name>
+    </element>
+
+    <element identifier="id-mot-goal-continuous" xsi:type="Goal">
+      <name xml:lang="en">Continuous Unattended Agent Progress</name>
+    </element>
+    <element identifier="id-mot-goal-single-winner" xsi:type="Goal">
+      <name xml:lang="en">Deterministic Single-Winner Cross-Host Resume</name>
+    </element>
+    <element identifier="id-mot-goal-zero-telemetry" xsi:type="Goal">
+      <name xml:lang="en">Zero-Telemetry Workstation Privacy</name>
+    </element>
+    <element identifier="id-mot-goal-controlled-dispatch" xsi:type="Goal">
+      <name xml:lang="en">Controlled Blast-Radius Batch Dispatch</name>
+    </element>
+
+    <element identifier="id-mot-req-dual-host" xsi:type="Requirement">
+      <name xml:lang="en">Dual-Host Support (IDE VSIX + Native App Plugin)</name>
+    </element>
+    <element identifier="id-mot-req-dual-pool" xsi:type="Requirement">
+      <name xml:lang="en">5h &amp; Weekly Quota Tracking (Gemini + 3P Pools)</name>
+    </element>
+    <element identifier="id-mot-req-safety-fuse" xsi:type="Requirement">
+      <name xml:lang="en">Staggered Dispatch &amp; Overflow Safety Fuse (halt/cap)</name>
+    </element>
+    <element identifier="id-mot-req-claim-lock" xsi:type="Requirement">
+      <name xml:lang="en">Atomic 0600 Cross-Host Claim Locks (O_CREAT|O_EXCL)</name>
+    </element>
+    <element identifier="id-mot-req-observability" xsi:type="Requirement">
+      <name xml:lang="en">Local Web Dashboard, Read-Only CLI &amp; Skill Status</name>
+    </element>
+
+    <element identifier="id-mot-pri-loopback" xsi:type="Principle">
+      <name xml:lang="en">Loopback-Only Zero-Egress Operation (127.0.0.1)</name>
+    </element>
+    <element identifier="id-mot-pri-shared-core" xsi:type="Principle">
+      <name xml:lang="en">Shared Pure-Node Core (src/core/) Across Hosts</name>
+    </element>
+    <element identifier="id-mot-pri-fail-closed" xsi:type="Principle">
+      <name xml:lang="en">Fail-Closed Overflow Protection (Default Policy: halt)</name>
+    </element>
+    <element identifier="id-mot-pri-drift-resilience" xsi:type="Principle">
+      <name xml:lang="en">API_DARK &amp; SCHEMA_DRIFT Fail-Safe Resilience</name>
+    </element>
+
+    <!-- ==================== BUSINESS LAYER ==================== -->
+    <element identifier="id-bus-role-developer" xsi:type="BusinessRole">
+      <name xml:lang="en">Developer</name>
+      <documentation xml:lang="en">Initiates AI coding conversations, configures thresholds, and acknowledges safety-fuse alerts.</documentation>
+    </element>
+    <element identifier="id-bus-srv-unattended" xsi:type="BusinessService">
+      <name xml:lang="en">Unattended Agent Execution Service</name>
+      <documentation xml:lang="en">Keeps autonomous coding sessions progressing across 5-hour quota refill boundaries without manual intervention.</documentation>
+    </element>
+    <element identifier="id-bus-prc-recovery" xsi:type="BusinessProcess">
+      <name xml:lang="en">Quota Recovery Process</name>
+      <documentation xml:lang="en">Detects depletion, arms interrupted conversations, waits for refill, claims single winner, and dispatches resume prompts.</documentation>
+    </element>
+    <element identifier="id-bus-prc-governance" xsi:type="BusinessProcess">
+      <name xml:lang="en">Multi-Chat Safety Governance Process</name>
+      <documentation xml:lang="en">Enforces maxConcurrentResumes, overflowPolicy (halt/cap), resumeStaggerSeconds, and weekly poll backoff.</documentation>
+    </element>
+
+    <!-- ==================== APPLICATION LAYER ==================== -->
+    <element identifier="id-app-cmp-ide-ext" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Antigravity IDE Extension (.vsix)</name>
+      <documentation xml:lang="en">Per-workspace VS Code / Antigravity IDE extension (src/extension.ts, src/auto-resumer.ts, src/file-logger.ts); supports IDE-only auto model selection and stick mode.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/extension.ts; src/auto-resumer.ts; src/file-logger.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">IDE Host Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-002, ADR-003, ADR-004, ADR-006, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Per-workspace IDE extension runtime</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build &amp;&amp; npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-sidecar" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Antigravity App Plugin Sidecar</name>
+      <documentation xml:lang="en">Persistent Node.js sidecar (src/plugin/sidecar-main.ts, restart_policy: always, ui_config.views AUX_PANE+SIDEBAR) polling Antigravity.app Global Hub and hosting the Dashboard HTTP server on ANTIGRAVITY_SIDECAR_WEB_PORT with /preload.js and X-Sidecar-Token auth (ADR-009).</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/plugin/sidecar-main.ts; plugin/sidecars/resumer/sidecar.json; plugin/plugin.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">App Plugin Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-002, ADR-005, ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Persistent Antigravity.app supervised sidecar</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build-plugin &amp;&amp; npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/config/plugins/antigravity-credit-resumer/sidecars/resumer/sidecar.js</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-dashboard" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Local Web Dashboard UI</name>
+      <documentation xml:lang="en">Self-contained SPA served by sidecar (src/plugin/dashboard-html.ts) embedded into Antigravity.app via ui_config.views (AUX_PANE / and SIDEBAR /?view=sidebar), loading /preload.js for host theme variables and passing X-Sidecar-Token on mutating requests (ADR-009).</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/plugin/dashboard-html.ts; plugin/sidecars/resumer/sidecar.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">App Plugin UI Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Native App AUX_PANE &amp; SIDEBAR webview SPA</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build-plugin &amp;&amp; npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-cli" xsi:type="ApplicationComponent">
+      <name xml:lang="en">agy-resumer Read-Only CLI</name>
+      <documentation xml:lang="en">Zero-IPC read-only CLI (src/plugin/cli.ts) inspecting ~/.gemini/antigravity-credit-resumer/state.json via status and --json flags.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/plugin/cli.ts; package.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">CLI Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-002, ADR-008</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Ephemeral read-only CLI binary</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build-plugin &amp;&amp; npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.local/bin/agy-resumer</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-skill" xsi:type="ApplicationComponent">
+      <name xml:lang="en">/credit-resumer Agent Skill</name>
+      <documentation xml:lang="en">Native Antigravity plugin skill (plugin/skills/credit-resumer/SKILL.md) allowing agents to inspect quotas, queue, alerts, and update config.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">plugin/skills/credit-resumer/SKILL.md; plugin/plugin.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Plugin Skill Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Agent-invoked plugin skill</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build-plugin &amp;&amp; make docs-check</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/config/plugins/antigravity-credit-resumer/skills/credit-resumer/SKILL.md</value>
+        </property>
+      </properties>
+    </element>
+
+    <!-- Shared Core (src/core/) -->
+    <element identifier="id-app-cmp-core-group" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Shared Pure-Node Core (src/core/)</name>
+      <documentation xml:lang="en">Host-agnostic TypeScript library compiled into both IDE extension and App Plugin sidecar/CLI.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Architecture Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-002, ADR-003, ADR-005, ADR-006, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Shared dual-host pure-Node library</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build &amp;&amp; npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-process-detector" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Process Detector (process-detector.ts)</name>
+      <documentation xml:lang="en">Resolves Hub/LS endpoints from env vars, ~/.gemini/antigravity/daemon/hub_*.json, or OS process table with --app_data_dir host isolation.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/process-detector.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Runtime Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-002</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Host LS and Hub discovery</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-credit-monitor" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Credit Monitor (credit-monitor.ts)</name>
+      <documentation xml:lang="en">Queries GetUserStatus and GetQuotaSummary over Connect-RPC, parses 5h/weekly buckets, and validates against schema drift.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/credit-monitor.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Quota Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-003, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Dual-window quota and drift polling</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-transcript-resolver" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Transcript Resolver (transcript-resolver.ts)</name>
+      <documentation xml:lang="en">Reads tail 256 KB of root conversation transcript.jsonl to infer active modelId and Gemini vs. 3P quota pool.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/transcript-resolver.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Runtime Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-002, ADR-004</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Root transcript model and pool inference</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-hub-engine" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Hub Resumer Engine (hub-resumer-engine.ts)</name>
+      <documentation xml:lang="en">State machine (INITIALIZING, MONITORING, LOW_QUOTA, WAITING_FOR_REFILL, WEEKLY_LIMIT, DISPATCHING_BATCH, OVERFLOW_HALTED, API_DARK, SCHEMA_DRIFT) with arming, stagger, and overflow fuse.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/hub-resumer-engine.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Engine Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-003, ADR-004, ADR-005, ADR-006, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">9-state FSM, stagger and overflow safety fuse</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-claim-ledger" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Claim Ledger (claim-ledger.ts)</name>
+      <documentation xml:lang="en">Deterministic refill window key (computeRefillWindowKey) and atomic O_CREAT|O_EXCL mode 0600 lockfile deduplication with 24h TTL cleanup.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/claim-ledger.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Concurrency Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-006</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Cross-host single-winner lockfile coordination</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-cmp-state-store" xsi:type="ApplicationComponent">
+      <name xml:lang="en">State Store (state-store.ts)</name>
+      <documentation xml:lang="en">Validated config loading/saving and atomic temp-file + rename persistence for config.json and state.json.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/state-store.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Persistence Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-008</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Atomic local config and state persistence</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+
+    <!-- Application Interfaces & Data Objects -->
+    <element identifier="id-app-ifc-connect-rpc" xsi:type="ApplicationInterface">
+      <name xml:lang="en">Local Connect-RPC Interface</name>
+      <documentation xml:lang="en">LanguageServerService endpoints (GetUserStatus, GetQuotaSummary, GetAllCascadeTrajectories, SendUserCascadeMessage) authenticated via X-Codeium-Csrf-Token.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/process-detector.ts; src/core/credit-monitor.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Protocol Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Loopback 127.0.0.1 Connect-RPC transport</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-ifc-sidecar-http" xsi:type="ApplicationInterface">
+      <name xml:lang="en">Sidecar Loopback HTTP Interface</name>
+      <documentation xml:lang="en">HTTP API bound strictly to 127.0.0.1:ANTIGRAVITY_SIDECAR_WEB_PORT exposing GET /, GET /?view=sidebar, GET /preload.js, GET /healthz, GET /api/state, and X-Sidecar-Token-authenticated POST /api/config and POST /api/alerts/ack (ADR-009).</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/plugin/sidecar-main.ts; plugin/sidecars/resumer/sidecar.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">App Plugin Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Loopback 127.0.0.1 Sidecar Web &amp; API</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make build-plugin &amp;&amp; npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-dat-credits" xsi:type="DataObject">
+      <name xml:lang="en">UserCreditsStatus</name>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/types.ts; src/core/credit-monitor.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Quota Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-003, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">In-memory normalized dual-window quota model</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-dat-snapshot" xsi:type="DataObject">
+      <name xml:lang="en">PluginStateSnapshot (state.json)</name>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/types.ts; src/core/state-store.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Persistence Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-008</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Atomic local runtime state snapshot</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity-credit-resumer/state.json</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-dat-config" xsi:type="DataObject">
+      <name xml:lang="en">ResumerConfig (config.json)</name>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/types.ts; src/core/state-store.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Persistence Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-005, ADR-008</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">User-tunable local policy configuration</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity-credit-resumer/config.json</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-dat-claim" xsi:type="DataObject">
+      <name xml:lang="en">Claim Lockfile (claims/*.lock)</name>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/claim-ledger.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Concurrency Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-006</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">POSIX 0600 atomic lockfile with 24h TTL</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity-credit-resumer/claims/*.lock</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-app-dat-transcript" xsi:type="DataObject">
+      <name xml:lang="en">Root Transcript (transcript.jsonl)</name>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/transcript-resolver.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Runtime Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-004</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Read-only root conversation log (256 KB tail)</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity/brain/&lt;id&gt;/.system_generated/logs/transcript.jsonl</value>
+        </property>
+      </properties>
+    </element>
+
+    <!-- ==================== TECHNOLOGY LAYER ==================== -->
+    <element identifier="id-tec-dev-workstation" xsi:type="Device">
+      <name xml:lang="en">Developer Workstation (macOS / Linux / Windows)</name>
+      <documentation xml:lang="en">Local host machine executing Antigravity hosts, extension, sidecar, CLI, and filesystem state with zero external egress from resumer components.</documentation>
+    </element>
+    <element identifier="id-tec-sys-ide-hub" xsi:type="SystemSoftware">
+      <name xml:lang="en">Antigravity IDE (Per-Workspace agy --hub / LS)</name>
+      <documentation xml:lang="en">Per-workspace language server process isolated under --app_data_dir=antigravity-ide.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">external</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Antigravity IDE Host (External)</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-002</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Host-managed per-workspace LS process</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity-ide/</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-tec-sys-app-hub" xsi:type="SystemSoftware">
+      <name xml:lang="en">Antigravity.app Global Hub</name>
+      <documentation xml:lang="en">Standalone global Hub process under --app_data_dir=antigravity --subclient_type=hub publishing ~/.gemini/antigravity/daemon/hub_*.json, injecting ANTIGRAVITY_SIDECAR_WEB_PORT + sidecar_sdk/preload.js, and embedding ui_config.views (ADR-009).</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">external</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Antigravity App Host (External)</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-001, ADR-002, ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Host-managed global Hub and sidecar supervisor</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity/daemon/hub_*.json</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-tec-net-loopback" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Loopback 127.0.0.1 Network</name>
+      <documentation xml:lang="en">Strictly host-local IPC transport carrying HTTPS/HTTP Connect-RPC and Dashboard HTTP traffic.</documentation>
+    </element>
+    <element identifier="id-tec-art-state-dir" xsi:type="Artifact">
+      <name xml:lang="en">~/.gemini/antigravity-credit-resumer/ (State &amp; 0600 Claim Locks)</name>
+      <documentation xml:lang="en">Contains state.json, config.json, logs/sidecar.log, and claims/*.lock (POSIX mode 0600, O_CREAT|O_EXCL).</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity-credit-resumer/</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-tec-art-daemon-brain" xsi:type="Artifact">
+      <name xml:lang="en">~/.gemini/antigravity/ (daemon/hub_*.json &amp; brain/*/transcript.jsonl)</name>
+      <documentation xml:lang="en">Read-only discovery metadata, sidecar_sdk/preload.js bridge, and root conversation logs inspected by Process Detector and Transcript Resolver.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">~/.gemini/antigravity/</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-tec-art-ws-logs" xsi:type="Artifact">
+      <name xml:lang="en">&lt;workspace&gt;/.logs/ (IDE Activity &amp; Debug Logs)</name>
+      <documentation xml:lang="en">Per-workspace rolling logs written by the Antigravity IDE extension file-logger.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-runtime-path">
+          <value xml:lang="en">&lt;workspace&gt;/.logs/</value>
+        </property>
+      </properties>
+    </element>
+
+    <!-- ==================== IMPLEMENTATION &amp; MIGRATION LAYER ==================== -->
+    <element identifier="id-imp-plt-v090" xsi:type="Plateau">
+      <name xml:lang="en">Plateau 1: v0.9.0 Dual-Host Platform</name>
+      <documentation xml:lang="en">Production dual-host release: IDE Extension (.vsix / Open VSX), Native App Plugin Sidecar with AUX_PANE+SIDEBAR UI (ADR-009), Dashboard + CLI + Skill, Homebrew Tap dual-host formula, and Git Airlock public sync.</documentation>
+    </element>
+    <element identifier="id-imp-gap-watchdog" xsi:type="Gap">
+      <name xml:lang="en">Gap: Post-Depletion Forensics &amp; App Auto-Model Failover</name>
+      <documentation xml:lang="en">v0.9.0 lacks automated depletion flight-recorder telemetry and restricts modelSelectionMode=auto to the IDE extension.</documentation>
+    </element>
+    <element identifier="id-imp-wp-hardening" xsi:type="WorkPackage">
+      <name xml:lang="en">WP1: Cross-Host Claim Alignment, Native Sidecar UI &amp; Tier-L Docs</name>
+      <documentation xml:lang="en">Unified computeRefillWindowKey across IDE and App Hub, native Sidecar UI protocol (ui_config.views, ANTIGRAVITY_SIDECAR_WEB_PORT, /preload.js, X-Sidecar-Token, ADR-009), Git Airlock sync, and Tier-L ArchiMate + C4 + arc42 + PDF documentation.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">Makefile; docs/architecture/archimate/model.archimate.xml; plugin/sidecars/resumer/sidecar.json</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Solution Architect &amp; Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-002, ADR-006, ADR-008, ADR-009</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Plateau 1 (v0.9.0) baseline hardening</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make docs-diagrams &amp;&amp; make docs-check &amp;&amp; make validate</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-imp-wp-watchdog" xsi:type="WorkPackage">
+      <name xml:lang="en">WP2: Credit Exhaustion Watchdog Flight Recorder</name>
+      <documentation xml:lang="en">Structured local ring-buffer capture of pre-depletion quota slopes, RPC latency, and trajectory state transitions.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">docs/architecture/solution-architecture.md</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Diagnostics Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-003, ADR-007</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Plateau 2 planned work package</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">make validate</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-imp-wp-auto-model" xsi:type="WorkPackage">
+      <name xml:lang="en">WP3: App-Hub Auto-Model Cross-Pool Failover</name>
+      <documentation xml:lang="en">Extends HubResumerEngine to honor modelSelectionMode=auto across Gemini and 3P pools when one pool depletes.</documentation>
+      <properties>
+        <property propertyDefinitionRef="propdef-repo-path">
+          <value xml:lang="en">src/core/hub-resumer-engine.ts</value>
+        </property>
+        <property propertyDefinitionRef="propdef-owner-role">
+          <value xml:lang="en">Core Engine Maintainer</value>
+        </property>
+        <property propertyDefinitionRef="propdef-adr-refs">
+          <value xml:lang="en">ADR-002, ADR-003, ADR-005</value>
+        </property>
+        <property propertyDefinitionRef="propdef-lifecycle-scope">
+          <value xml:lang="en">Plateau 2 planned work package</value>
+        </property>
+        <property propertyDefinitionRef="propdef-verification-gate">
+          <value xml:lang="en">npm run test:unit</value>
+        </property>
+      </properties>
+    </element>
+    <element identifier="id-imp-del-dist" xsi:type="Deliverable">
+      <name xml:lang="en">Dual-Host Distribution Artifacts (VSIX, Open VSX, App Plugin, Homebrew Tap, Git Airlock)</name>
+    </element>
+    <element identifier="id-imp-del-flightrec" xsi:type="Deliverable">
+      <name xml:lang="en">Watchdog Flight-Recorder &amp; Hub Auto-Model Policy Engine</name>
+    </element>
+    <element identifier="id-imp-plt-target" xsi:type="Plateau">
+      <name xml:lang="en">Plateau 2: Watchdog Flight Recorder &amp; Full Dual-Host Auto-Model Switch</name>
+      <documentation xml:lang="en">Target architecture adding automated local forensic telemetry and full cross-pool auto-model failover on both hosts.</documentation>
+    </element>
+  </elements>
+
+  <relationships>
+    <!-- Motivation Relationships -->
+    <relationship identifier="id-rel-m1" xsi:type="Association" source="id-mot-stk-developer" target="id-mot-drv-unattended"/>
+    <relationship identifier="id-rel-m2" xsi:type="Association" source="id-mot-stk-developer" target="id-mot-drv-quota-complexity"/>
+    <relationship identifier="id-rel-m3" xsi:type="Association" source="id-mot-stk-security" target="id-mot-drv-privacy"/>
+    <relationship identifier="id-rel-m4" xsi:type="Association" source="id-mot-stk-security" target="id-mot-drv-blast-radius"/>
+    <relationship identifier="id-rel-m5" xsi:type="Association" source="id-mot-asm-stalled" target="id-mot-drv-unattended"/>
+    <relationship identifier="id-rel-m6" xsi:type="Association" source="id-mot-asm-storms" target="id-mot-drv-blast-radius"/>
+    <relationship identifier="id-rel-m7" xsi:type="Association" source="id-mot-asm-dual-race" target="id-mot-drv-quota-complexity"/>
+    <relationship identifier="id-rel-m8" xsi:type="Influence" source="id-mot-drv-unattended" target="id-mot-goal-continuous"/>
+    <relationship identifier="id-rel-m9" xsi:type="Influence" source="id-mot-drv-quota-complexity" target="id-mot-goal-single-winner"/>
+    <relationship identifier="id-rel-m10" xsi:type="Influence" source="id-mot-drv-privacy" target="id-mot-goal-zero-telemetry"/>
+    <relationship identifier="id-rel-m11" xsi:type="Influence" source="id-mot-drv-blast-radius" target="id-mot-goal-controlled-dispatch"/>
+    <relationship identifier="id-rel-m12" xsi:type="Realization" source="id-mot-req-dual-host" target="id-mot-goal-continuous"/>
+    <relationship identifier="id-rel-m13" xsi:type="Realization" source="id-mot-req-dual-pool" target="id-mot-goal-continuous"/>
+    <relationship identifier="id-rel-m14" xsi:type="Realization" source="id-mot-req-safety-fuse" target="id-mot-goal-controlled-dispatch"/>
+    <relationship identifier="id-rel-m15" xsi:type="Realization" source="id-mot-req-claim-lock" target="id-mot-goal-single-winner"/>
+    <relationship identifier="id-rel-m16" xsi:type="Realization" source="id-mot-req-observability" target="id-mot-goal-controlled-dispatch"/>
+    <relationship identifier="id-rel-m17" xsi:type="Influence" source="id-mot-pri-loopback" target="id-mot-goal-zero-telemetry"/>
+    <relationship identifier="id-rel-m18" xsi:type="Influence" source="id-mot-pri-shared-core" target="id-mot-req-dual-host"/>
+    <relationship identifier="id-rel-m19" xsi:type="Influence" source="id-mot-pri-fail-closed" target="id-mot-req-safety-fuse"/>
+    <relationship identifier="id-rel-m20" xsi:type="Influence" source="id-mot-pri-drift-resilience" target="id-mot-req-dual-pool"/>
+
+    <!-- Business Layer Relationships -->
+    <relationship identifier="id-rel-b1" xsi:type="Assignment" source="id-bus-role-developer" target="id-bus-prc-governance"/>
+    <relationship identifier="id-rel-b2" xsi:type="Serving" source="id-bus-srv-unattended" target="id-bus-role-developer"/>
+    <relationship identifier="id-rel-b3" xsi:type="Realization" source="id-bus-prc-recovery" target="id-bus-srv-unattended"/>
+    <relationship identifier="id-rel-b4" xsi:type="Triggering" source="id-bus-prc-governance" target="id-bus-prc-recovery"/>
+
+    <!-- Application-to-Business Relationships -->
+    <relationship identifier="id-rel-ab1" xsi:type="Serving" source="id-app-cmp-ide-ext" target="id-bus-prc-recovery"/>
+    <relationship identifier="id-rel-ab2" xsi:type="Serving" source="id-app-cmp-sidecar" target="id-bus-prc-recovery"/>
+    <relationship identifier="id-rel-ab3" xsi:type="Serving" source="id-app-cmp-dashboard" target="id-bus-prc-governance"/>
+    <relationship identifier="id-rel-ab4" xsi:type="Serving" source="id-app-cmp-cli" target="id-bus-role-developer"/>
+    <relationship identifier="id-rel-ab5" xsi:type="Serving" source="id-app-cmp-skill" target="id-bus-prc-governance"/>
+
+    <!-- Application Composition &amp; Cooperation -->
+    <relationship identifier="id-rel-ac1" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-process-detector"/>
+    <relationship identifier="id-rel-ac2" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-credit-monitor"/>
+    <relationship identifier="id-rel-ac3" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-transcript-resolver"/>
+    <relationship identifier="id-rel-ac4" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-hub-engine"/>
+    <relationship identifier="id-rel-ac5" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-claim-ledger"/>
+    <relationship identifier="id-rel-ac6" xsi:type="Composition" source="id-app-cmp-core-group" target="id-app-cmp-state-store"/>
+
+    <relationship identifier="id-rel-af1" xsi:type="Serving" source="id-app-cmp-core-group" target="id-app-cmp-ide-ext"/>
+    <relationship identifier="id-rel-af2" xsi:type="Serving" source="id-app-cmp-core-group" target="id-app-cmp-sidecar"/>
+    <relationship identifier="id-rel-af3" xsi:type="Serving" source="id-app-cmp-state-store" target="id-app-cmp-cli"/>
+    <relationship identifier="id-rel-af4" xsi:type="Serving" source="id-app-ifc-sidecar-http" target="id-app-cmp-dashboard"/>
+    <relationship identifier="id-rel-af5" xsi:type="Serving" source="id-app-ifc-sidecar-http" target="id-app-cmp-skill"/>
+    <relationship identifier="id-rel-af6" xsi:type="Composition" source="id-app-cmp-sidecar" target="id-app-ifc-sidecar-http"/>
+    <relationship identifier="id-rel-af7" xsi:type="Flow" source="id-app-cmp-process-detector" target="id-app-cmp-credit-monitor">
+      <name xml:lang="en">DetectedProcess (port + CSRF)</name>
+    </relationship>
+    <relationship identifier="id-rel-af8" xsi:type="Flow" source="id-app-cmp-credit-monitor" target="id-app-cmp-hub-engine">
+      <name xml:lang="en">UserCreditsStatus (5h/weekly)</name>
+    </relationship>
+    <relationship identifier="id-rel-af9" xsi:type="Flow" source="id-app-cmp-transcript-resolver" target="id-app-cmp-hub-engine">
+      <name xml:lang="en">modelId + quotaPool</name>
+    </relationship>
+    <relationship identifier="id-rel-af10" xsi:type="Triggering" source="id-app-cmp-hub-engine" target="id-app-cmp-claim-ledger">
+      <name xml:lang="en">acquireResumeClaim(cascadeId, windowKey)</name>
+    </relationship>
+    <relationship identifier="id-rel-af11" xsi:type="Triggering" source="id-app-cmp-ide-ext" target="id-app-cmp-claim-ledger">
+      <name xml:lang="en">acquireResumeClaim(cascadeId, windowKey)</name>
+    </relationship>
+    <relationship identifier="id-rel-af12" xsi:type="Flow" source="id-app-cmp-hub-engine" target="id-app-cmp-state-store">
+      <name xml:lang="en">PluginStateSnapshot</name>
+    </relationship>
+    <relationship identifier="id-rel-af13" xsi:type="Serving" source="id-app-ifc-connect-rpc" target="id-app-cmp-credit-monitor"/>
+    <relationship identifier="id-rel-af14" xsi:type="Serving" source="id-app-ifc-connect-rpc" target="id-app-cmp-sidecar"/>
+    <relationship identifier="id-rel-af15" xsi:type="Serving" source="id-app-ifc-connect-rpc" target="id-app-cmp-ide-ext"/>
+
+    <!-- Data Access Relationships -->
+    <relationship identifier="id-rel-ad1" xsi:type="Access" accessType="Write" source="id-app-cmp-credit-monitor" target="id-app-dat-credits"/>
+    <relationship identifier="id-rel-ad2" xsi:type="Access" accessType="ReadWrite" source="id-app-cmp-state-store" target="id-app-dat-snapshot"/>
+    <relationship identifier="id-rel-ad3" xsi:type="Access" accessType="ReadWrite" source="id-app-cmp-state-store" target="id-app-dat-config"/>
+    <relationship identifier="id-rel-ad4" xsi:type="Access" accessType="ReadWrite" source="id-app-cmp-claim-ledger" target="id-app-dat-claim"/>
+    <relationship identifier="id-rel-ad5" xsi:type="Access" accessType="Read" source="id-app-cmp-transcript-resolver" target="id-app-dat-transcript"/>
+    <relationship identifier="id-rel-ad6" xsi:type="Access" accessType="Read" source="id-app-cmp-cli" target="id-app-dat-snapshot"/>
+
+    <!-- Technology Layer Relationships -->
+    <relationship identifier="id-rel-t1" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-sys-ide-hub"/>
+    <relationship identifier="id-rel-t2" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-sys-app-hub"/>
+    <relationship identifier="id-rel-t3" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-net-loopback"/>
+    <relationship identifier="id-rel-t4" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-art-state-dir"/>
+    <relationship identifier="id-rel-t5" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-art-daemon-brain"/>
+    <relationship identifier="id-rel-t6" xsi:type="Composition" source="id-tec-dev-workstation" target="id-tec-art-ws-logs"/>
+    <relationship identifier="id-rel-t7" xsi:type="Realization" source="id-tec-sys-ide-hub" target="id-app-ifc-connect-rpc"/>
+    <relationship identifier="id-rel-t8" xsi:type="Realization" source="id-tec-sys-app-hub" target="id-app-ifc-connect-rpc"/>
+    <relationship identifier="id-rel-t9" xsi:type="Serving" source="id-tec-sys-ide-hub" target="id-app-cmp-ide-ext"/>
+    <relationship identifier="id-rel-t10" xsi:type="Serving" source="id-tec-sys-app-hub" target="id-app-cmp-sidecar"/>
+    <relationship identifier="id-rel-t11" xsi:type="Serving" source="id-tec-net-loopback" target="id-app-ifc-connect-rpc"/>
+    <relationship identifier="id-rel-t12" xsi:type="Serving" source="id-tec-net-loopback" target="id-app-ifc-sidecar-http"/>
+    <relationship identifier="id-rel-t13" xsi:type="Realization" source="id-tec-art-state-dir" target="id-app-dat-snapshot"/>
+    <relationship identifier="id-rel-t14" xsi:type="Realization" source="id-tec-art-state-dir" target="id-app-dat-config"/>
+    <relationship identifier="id-rel-t15" xsi:type="Realization" source="id-tec-art-state-dir" target="id-app-dat-claim"/>
+    <relationship identifier="id-rel-t16" xsi:type="Realization" source="id-tec-art-daemon-brain" target="id-app-dat-transcript"/>
+    <relationship identifier="id-rel-t17" xsi:type="Serving" source="id-tec-art-ws-logs" target="id-app-cmp-ide-ext"/>
+
+    <!-- Implementation &amp; Migration Relationships -->
+    <relationship identifier="id-rel-i1" xsi:type="Aggregation" source="id-imp-plt-v090" target="id-app-cmp-ide-ext"/>
+    <relationship identifier="id-rel-i2" xsi:type="Aggregation" source="id-imp-plt-v090" target="id-app-cmp-sidecar"/>
+    <relationship identifier="id-rel-i3" xsi:type="Aggregation" source="id-imp-plt-v090" target="id-app-cmp-core-group"/>
+    <relationship identifier="id-rel-i4" xsi:type="Realization" source="id-imp-del-dist" target="id-imp-plt-v090"/>
+    <relationship identifier="id-rel-i5" xsi:type="Realization" source="id-imp-wp-hardening" target="id-imp-del-dist"/>
+    <relationship identifier="id-rel-i6" xsi:type="Association" source="id-imp-plt-v090" target="id-imp-gap-watchdog"/>
+    <relationship identifier="id-rel-i7" xsi:type="Association" source="id-imp-gap-watchdog" target="id-imp-plt-target"/>
+    <relationship identifier="id-rel-i8" xsi:type="Triggering" source="id-imp-wp-hardening" target="id-imp-wp-watchdog"/>
+    <relationship identifier="id-rel-i9" xsi:type="Triggering" source="id-imp-wp-hardening" target="id-imp-wp-auto-model"/>
+    <relationship identifier="id-rel-i10" xsi:type="Realization" source="id-imp-wp-watchdog" target="id-imp-del-flightrec"/>
+    <relationship identifier="id-rel-i11" xsi:type="Realization" source="id-imp-wp-auto-model" target="id-imp-del-flightrec"/>
+    <relationship identifier="id-rel-i12" xsi:type="Realization" source="id-imp-del-flightrec" target="id-imp-plt-target"/>
+  </relationships>
+
+  <organizations>
+    <item>
+      <label xml:lang="en">Motivation</label>
+      <item identifierRef="id-mot-stk-developer"/>
+      <item identifierRef="id-mot-stk-security"/>
+      <item identifierRef="id-mot-drv-unattended"/>
+      <item identifierRef="id-mot-drv-quota-complexity"/>
+      <item identifierRef="id-mot-drv-privacy"/>
+      <item identifierRef="id-mot-drv-blast-radius"/>
+      <item identifierRef="id-mot-asm-stalled"/>
+      <item identifierRef="id-mot-asm-storms"/>
+      <item identifierRef="id-mot-asm-dual-race"/>
+      <item identifierRef="id-mot-goal-continuous"/>
+      <item identifierRef="id-mot-goal-single-winner"/>
+      <item identifierRef="id-mot-goal-zero-telemetry"/>
+      <item identifierRef="id-mot-goal-controlled-dispatch"/>
+      <item identifierRef="id-mot-req-dual-host"/>
+      <item identifierRef="id-mot-req-dual-pool"/>
+      <item identifierRef="id-mot-req-safety-fuse"/>
+      <item identifierRef="id-mot-req-claim-lock"/>
+      <item identifierRef="id-mot-req-observability"/>
+      <item identifierRef="id-mot-pri-loopback"/>
+      <item identifierRef="id-mot-pri-shared-core"/>
+      <item identifierRef="id-mot-pri-fail-closed"/>
+      <item identifierRef="id-mot-pri-drift-resilience"/>
+    </item>
+    <item>
+      <label xml:lang="en">Business</label>
+      <item identifierRef="id-bus-role-developer"/>
+      <item identifierRef="id-bus-srv-unattended"/>
+      <item identifierRef="id-bus-prc-recovery"/>
+      <item identifierRef="id-bus-prc-governance"/>
+    </item>
+    <item>
+      <label xml:lang="en">Application</label>
+      <item identifierRef="id-app-cmp-ide-ext"/>
+      <item identifierRef="id-app-cmp-sidecar"/>
+      <item identifierRef="id-app-cmp-dashboard"/>
+      <item identifierRef="id-app-cmp-cli"/>
+      <item identifierRef="id-app-cmp-skill"/>
+      <item identifierRef="id-app-cmp-core-group"/>
+      <item identifierRef="id-app-cmp-process-detector"/>
+      <item identifierRef="id-app-cmp-credit-monitor"/>
+      <item identifierRef="id-app-cmp-transcript-resolver"/>
+      <item identifierRef="id-app-cmp-hub-engine"/>
+      <item identifierRef="id-app-cmp-claim-ledger"/>
+      <item identifierRef="id-app-cmp-state-store"/>
+      <item identifierRef="id-app-ifc-connect-rpc"/>
+      <item identifierRef="id-app-ifc-sidecar-http"/>
+      <item identifierRef="id-app-dat-credits"/>
+      <item identifierRef="id-app-dat-snapshot"/>
+      <item identifierRef="id-app-dat-config"/>
+      <item identifierRef="id-app-dat-claim"/>
+      <item identifierRef="id-app-dat-transcript"/>
+    </item>
+    <item>
+      <label xml:lang="en">Technology</label>
+      <item identifierRef="id-tec-dev-workstation"/>
+      <item identifierRef="id-tec-sys-ide-hub"/>
+      <item identifierRef="id-tec-sys-app-hub"/>
+      <item identifierRef="id-tec-net-loopback"/>
+      <item identifierRef="id-tec-art-state-dir"/>
+      <item identifierRef="id-tec-art-daemon-brain"/>
+      <item identifierRef="id-tec-art-ws-logs"/>
+    </item>
+    <item>
+      <label xml:lang="en">Implementation &amp; Migration</label>
+      <item identifierRef="id-imp-plt-v090"/>
+      <item identifierRef="id-imp-gap-watchdog"/>
+      <item identifierRef="id-imp-wp-hardening"/>
+      <item identifierRef="id-imp-wp-watchdog"/>
+      <item identifierRef="id-imp-wp-auto-model"/>
+      <item identifierRef="id-imp-del-dist"/>
+      <item identifierRef="id-imp-del-flightrec"/>
+      <item identifierRef="id-imp-plt-target"/>
+    </item>
+    <item>
+      <label xml:lang="en">Views</label>
+      <item identifierRef="id-view-01-motivation"/>
+      <item identifierRef="id-view-02-layered"/>
+      <item identifierRef="id-view-03-cooperation"/>
+      <item identifierRef="id-view-04-technology"/>
+      <item identifierRef="id-view-05-migration"/>
+    </item>
+  </organizations>
+
+  <propertyDefinitions>
+    <propertyDefinition identifier="propdef-repo-path" type="string">
+      <name xml:lang="en">repo_path</name>
+    </propertyDefinition>
+    <propertyDefinition identifier="propdef-owner-role" type="string">
+      <name xml:lang="en">owner_role</name>
+    </propertyDefinition>
+    <propertyDefinition identifier="propdef-adr-refs" type="string">
+      <name xml:lang="en">adr_refs</name>
+    </propertyDefinition>
+    <propertyDefinition identifier="propdef-lifecycle-scope" type="string">
+      <name xml:lang="en">lifecycle_scope</name>
+    </propertyDefinition>
+    <propertyDefinition identifier="propdef-verification-gate" type="string">
+      <name xml:lang="en">verification_gate</name>
+    </propertyDefinition>
+    <propertyDefinition identifier="propdef-runtime-path" type="string">
+      <name xml:lang="en">runtime_path</name>
+    </propertyDefinition>
+  </propertyDefinitions>
+
+  <views>
+    <diagrams>
+      <view identifier="id-view-01-motivation" viewpoint="Motivation" xsi:type="Diagram">
+        <name xml:lang="en">01 - Motivation and Value Viewpoint</name>
+        <documentation xml:lang="en">Synchronized with docs/architecture/archimate/01-motivation-and-value.puml</documentation>
+        <node identifier="id-n1-stk1" elementRef="id-mot-stk-developer" xsi:type="Element" x="40" y="30" w="200" h="55"/>
+        <node identifier="id-n1-stk2" elementRef="id-mot-stk-security" xsi:type="Element" x="520" y="30" w="220" h="55"/>
+        <node identifier="id-n1-drv1" elementRef="id-mot-drv-unattended" xsi:type="Element" x="20" y="120" w="180" h="55"/>
+        <node identifier="id-n1-drv2" elementRef="id-mot-drv-quota-complexity" xsi:type="Element" x="220" y="120" w="180" h="55"/>
+        <node identifier="id-n1-drv3" elementRef="id-mot-drv-privacy" xsi:type="Element" x="420" y="120" w="180" h="55"/>
+        <node identifier="id-n1-drv4" elementRef="id-mot-drv-blast-radius" xsi:type="Element" x="620" y="120" w="180" h="55"/>
+        <node identifier="id-n1-goal1" elementRef="id-mot-goal-continuous" xsi:type="Element" x="20" y="220" w="180" h="55"/>
+        <node identifier="id-n1-goal2" elementRef="id-mot-goal-single-winner" xsi:type="Element" x="220" y="220" w="180" h="55"/>
+        <node identifier="id-n1-goal3" elementRef="id-mot-goal-zero-telemetry" xsi:type="Element" x="420" y="220" w="180" h="55"/>
+        <node identifier="id-n1-goal4" elementRef="id-mot-goal-controlled-dispatch" xsi:type="Element" x="620" y="220" w="180" h="55"/>
+        <node identifier="id-n1-req1" elementRef="id-mot-req-dual-host" xsi:type="Element" x="20" y="320" w="180" h="55"/>
+        <node identifier="id-n1-req2" elementRef="id-mot-req-claim-lock" xsi:type="Element" x="220" y="320" w="180" h="55"/>
+        <node identifier="id-n1-req3" elementRef="id-mot-req-safety-fuse" xsi:type="Element" x="620" y="320" w="180" h="55"/>
+        <node identifier="id-n1-pri1" elementRef="id-mot-pri-loopback" xsi:type="Element" x="420" y="320" w="180" h="55"/>
+        <connection identifier="id-c1-1" relationshipRef="id-rel-m1" xsi:type="Relationship" source="id-n1-stk1" target="id-n1-drv1"/>
+        <connection identifier="id-c1-2" relationshipRef="id-rel-m2" xsi:type="Relationship" source="id-n1-stk1" target="id-n1-drv2"/>
+        <connection identifier="id-c1-3" relationshipRef="id-rel-m3" xsi:type="Relationship" source="id-n1-stk2" target="id-n1-drv3"/>
+        <connection identifier="id-c1-4" relationshipRef="id-rel-m4" xsi:type="Relationship" source="id-n1-stk2" target="id-n1-drv4"/>
+        <connection identifier="id-c1-5" relationshipRef="id-rel-m8" xsi:type="Relationship" source="id-n1-drv1" target="id-n1-goal1"/>
+        <connection identifier="id-c1-6" relationshipRef="id-rel-m9" xsi:type="Relationship" source="id-n1-drv2" target="id-n1-goal2"/>
+        <connection identifier="id-c1-7" relationshipRef="id-rel-m10" xsi:type="Relationship" source="id-n1-drv3" target="id-n1-goal3"/>
+        <connection identifier="id-c1-8" relationshipRef="id-rel-m11" xsi:type="Relationship" source="id-n1-drv4" target="id-n1-goal4"/>
+        <connection identifier="id-c1-9" relationshipRef="id-rel-m12" xsi:type="Relationship" source="id-n1-req1" target="id-n1-goal1"/>
+        <connection identifier="id-c1-10" relationshipRef="id-rel-m15" xsi:type="Relationship" source="id-n1-req2" target="id-n1-goal2"/>
+        <connection identifier="id-c1-11" relationshipRef="id-rel-m14" xsi:type="Relationship" source="id-n1-req3" target="id-n1-goal4"/>
+        <connection identifier="id-c1-12" relationshipRef="id-rel-m17" xsi:type="Relationship" source="id-n1-pri1" target="id-n1-goal3"/>
+      </view>
+
+      <view identifier="id-view-02-layered" viewpoint="Layered" xsi:type="Diagram">
+        <name xml:lang="en">02 - Dual-Host Layered Overview Viewpoint</name>
+        <documentation xml:lang="en">Synchronized with docs/architecture/archimate/02-dual-host-layered-overview.puml</documentation>
+        <node identifier="id-n2-bus1" elementRef="id-bus-role-developer" xsi:type="Element" x="40" y="30" w="160" h="55"/>
+        <node identifier="id-n2-bus2" elementRef="id-bus-srv-unattended" xsi:type="Element" x="240" y="30" w="200" h="55"/>
+        <node identifier="id-n2-bus3" elementRef="id-bus-prc-recovery" xsi:type="Element" x="480" y="30" w="180" h="55"/>
+        <node identifier="id-n2-bus4" elementRef="id-bus-prc-governance" xsi:type="Element" x="700" y="30" w="190" h="55"/>
+        <node identifier="id-n2-app1" elementRef="id-app-cmp-ide-ext" xsi:type="Element" x="40" y="140" w="180" h="55"/>
+        <node identifier="id-n2-app2" elementRef="id-app-cmp-sidecar" xsi:type="Element" x="250" y="140" w="180" h="55"/>
+        <node identifier="id-n2-app3" elementRef="id-app-cmp-dashboard" xsi:type="Element" x="460" y="140" w="160" h="55"/>
+        <node identifier="id-n2-app4" elementRef="id-app-cmp-cli" xsi:type="Element" x="650" y="140" w="150" h="55"/>
+        <node identifier="id-n2-app5" elementRef="id-app-cmp-skill" xsi:type="Element" x="820" y="140" w="150" h="55"/>
+        <node identifier="id-n2-core" elementRef="id-app-cmp-core-group" xsi:type="Element" x="240" y="230" w="260" h="55"/>
+        <node identifier="id-n2-tec1" elementRef="id-tec-sys-ide-hub" xsi:type="Element" x="40" y="340" w="200" h="55"/>
+        <node identifier="id-n2-tec2" elementRef="id-tec-sys-app-hub" xsi:type="Element" x="270" y="340" w="200" h="55"/>
+        <node identifier="id-n2-tec3" elementRef="id-tec-net-loopback" xsi:type="Element" x="500" y="340" w="180" h="55"/>
+        <node identifier="id-n2-tec4" elementRef="id-tec-art-state-dir" xsi:type="Element" x="710" y="340" w="240" h="55"/>
+        <connection identifier="id-c2-1" relationshipRef="id-rel-b2" xsi:type="Relationship" source="id-n2-bus2" target="id-n2-bus1"/>
+        <connection identifier="id-c2-2" relationshipRef="id-rel-b3" xsi:type="Relationship" source="id-n2-bus3" target="id-n2-bus2"/>
+        <connection identifier="id-c2-3" relationshipRef="id-rel-ab1" xsi:type="Relationship" source="id-n2-app1" target="id-n2-bus3"/>
+        <connection identifier="id-c2-4" relationshipRef="id-rel-ab2" xsi:type="Relationship" source="id-n2-app2" target="id-n2-bus3"/>
+        <connection identifier="id-c2-5" relationshipRef="id-rel-af1" xsi:type="Relationship" source="id-n2-core" target="id-n2-app1"/>
+        <connection identifier="id-c2-6" relationshipRef="id-rel-af2" xsi:type="Relationship" source="id-n2-core" target="id-n2-app2"/>
+        <connection identifier="id-c2-7" relationshipRef="id-rel-t9" xsi:type="Relationship" source="id-n2-tec1" target="id-n2-app1"/>
+        <connection identifier="id-c2-8" relationshipRef="id-rel-t10" xsi:type="Relationship" source="id-n2-tec2" target="id-n2-app2"/>
+      </view>
+
+      <view identifier="id-view-03-cooperation" viewpoint="Application Cooperation" xsi:type="Diagram">
+        <name xml:lang="en">03 - Application Cooperation Viewpoint</name>
+        <documentation xml:lang="en">Synchronized with docs/architecture/archimate/03-application-cooperation.puml</documentation>
+        <node identifier="id-n3-pd" elementRef="id-app-cmp-process-detector" xsi:type="Element" x="40" y="40" w="190" h="55"/>
+        <node identifier="id-n3-cm" elementRef="id-app-cmp-credit-monitor" xsi:type="Element" x="270" y="40" w="190" h="55"/>
+        <node identifier="id-n3-tr" elementRef="id-app-cmp-transcript-resolver" xsi:type="Element" x="500" y="40" w="200" h="55"/>
+        <node identifier="id-n3-he" elementRef="id-app-cmp-hub-engine" xsi:type="Element" x="270" y="150" w="220" h="60"/>
+        <node identifier="id-n3-cl" elementRef="id-app-cmp-claim-ledger" xsi:type="Element" x="40" y="260" w="190" h="55"/>
+        <node identifier="id-n3-ss" elementRef="id-app-cmp-state-store" xsi:type="Element" x="270" y="260" w="190" h="55"/>
+        <node identifier="id-n3-cli" elementRef="id-app-cmp-cli" xsi:type="Element" x="500" y="260" w="180" h="55"/>
+        <connection identifier="id-c3-1" relationshipRef="id-rel-af7" xsi:type="Relationship" source="id-n3-pd" target="id-n3-cm"/>
+        <connection identifier="id-c3-2" relationshipRef="id-rel-af8" xsi:type="Relationship" source="id-n3-cm" target="id-n3-he"/>
+        <connection identifier="id-c3-3" relationshipRef="id-rel-af9" xsi:type="Relationship" source="id-n3-tr" target="id-n3-he"/>
+        <connection identifier="id-c3-4" relationshipRef="id-rel-af10" xsi:type="Relationship" source="id-n3-he" target="id-n3-cl"/>
+        <connection identifier="id-c3-5" relationshipRef="id-rel-af12" xsi:type="Relationship" source="id-n3-he" target="id-n3-ss"/>
+        <connection identifier="id-c3-6" relationshipRef="id-rel-af3" xsi:type="Relationship" source="id-n3-ss" target="id-n3-cli"/>
+      </view>
+
+      <view identifier="id-view-04-technology" viewpoint="Technology" xsi:type="Diagram">
+        <name xml:lang="en">04 - Technology and Trust Boundaries Viewpoint</name>
+        <documentation xml:lang="en">Synchronized with docs/architecture/archimate/04-technology-and-trust-boundaries.puml</documentation>
+        <node identifier="id-n4-ws" elementRef="id-tec-dev-workstation" xsi:type="Element" x="20" y="20" w="820" h="360">
+          <node identifier="id-n4-ide" elementRef="id-tec-sys-ide-hub" xsi:type="Element" x="50" y="70" w="210" h="55"/>
+          <node identifier="id-n4-app" elementRef="id-tec-sys-app-hub" xsi:type="Element" x="310" y="70" w="210" h="55"/>
+          <node identifier="id-n4-net" elementRef="id-tec-net-loopback" xsi:type="Element" x="570" y="70" w="220" h="55"/>
+          <node identifier="id-n4-dir" elementRef="id-tec-art-state-dir" xsi:type="Element" x="50" y="210" w="240" h="60"/>
+          <node identifier="id-n4-brn" elementRef="id-tec-art-daemon-brain" xsi:type="Element" x="320" y="210" w="240" h="60"/>
+          <node identifier="id-n4-log" elementRef="id-tec-art-ws-logs" xsi:type="Element" x="590" y="210" w="210" h="60"/>
+        </node>
+        <connection identifier="id-c4-1" relationshipRef="id-rel-t1" xsi:type="Relationship" source="id-n4-ws" target="id-n4-ide"/>
+        <connection identifier="id-c4-2" relationshipRef="id-rel-t2" xsi:type="Relationship" source="id-n4-ws" target="id-n4-app"/>
+        <connection identifier="id-c4-3" relationshipRef="id-rel-t3" xsi:type="Relationship" source="id-n4-ws" target="id-n4-net"/>
+        <connection identifier="id-c4-4" relationshipRef="id-rel-t4" xsi:type="Relationship" source="id-n4-ws" target="id-n4-dir"/>
+        <connection identifier="id-c4-5" relationshipRef="id-rel-t5" xsi:type="Relationship" source="id-n4-ws" target="id-n4-brn"/>
+        <connection identifier="id-c4-6" relationshipRef="id-rel-t6" xsi:type="Relationship" source="id-n4-ws" target="id-n4-log"/>
+      </view>
+
+      <view identifier="id-view-05-migration" viewpoint="Implementation and Migration" xsi:type="Diagram">
+        <name xml:lang="en">05 - Implementation and Migration Viewpoint</name>
+        <documentation xml:lang="en">Synchronized with docs/architecture/archimate/05-implementation-and-migration.puml</documentation>
+        <node identifier="id-n5-p1" elementRef="id-imp-plt-v090" xsi:type="Element" x="40" y="40" w="220" h="60"/>
+        <node identifier="id-n5-gap" elementRef="id-imp-gap-watchdog" xsi:type="Element" x="310" y="40" w="220" h="60"/>
+        <node identifier="id-n5-p2" elementRef="id-imp-plt-target" xsi:type="Element" x="580" y="40" w="240" h="60"/>
+        <node identifier="id-n5-wp1" elementRef="id-imp-wp-hardening" xsi:type="Element" x="40" y="160" w="220" h="60"/>
+        <node identifier="id-n5-wp2" elementRef="id-imp-wp-watchdog" xsi:type="Element" x="310" y="160" w="220" h="60"/>
+        <node identifier="id-n5-wp3" elementRef="id-imp-wp-auto-model" xsi:type="Element" x="580" y="160" w="240" h="60"/>
+        <node identifier="id-n5-d1" elementRef="id-imp-del-dist" xsi:type="Element" x="40" y="270" w="220" h="55"/>
+        <node identifier="id-n5-d2" elementRef="id-imp-del-flightrec" xsi:type="Element" x="440" y="270" w="260" h="55"/>
+        <connection identifier="id-c5-1" relationshipRef="id-rel-i6" xsi:type="Relationship" source="id-n5-p1" target="id-n5-gap"/>
+        <connection identifier="id-c5-2" relationshipRef="id-rel-i7" xsi:type="Relationship" source="id-n5-gap" target="id-n5-p2"/>
+        <connection identifier="id-c5-3" relationshipRef="id-rel-i5" xsi:type="Relationship" source="id-n5-wp1" target="id-n5-d1"/>
+        <connection identifier="id-c5-4" relationshipRef="id-rel-i4" xsi:type="Relationship" source="id-n5-d1" target="id-n5-p1"/>
+        <connection identifier="id-c5-5" relationshipRef="id-rel-i8" xsi:type="Relationship" source="id-n5-wp1" target="id-n5-wp2"/>
+        <connection identifier="id-c5-6" relationshipRef="id-rel-i9" xsi:type="Relationship" source="id-n5-wp1" target="id-n5-wp3"/>
+        <connection identifier="id-c5-7" relationshipRef="id-rel-i10" xsi:type="Relationship" source="id-n5-wp2" target="id-n5-d2"/>
+        <connection identifier="id-c5-8" relationshipRef="id-rel-i11" xsi:type="Relationship" source="id-n5-wp3" target="id-n5-d2"/>
+        <connection identifier="id-c5-9" relationshipRef="id-rel-i12" xsi:type="Relationship" source="id-n5-d2" target="id-n5-p2"/>
+      </view>
+    </diagrams>
+  </views>
+</model>

@@ -74,7 +74,7 @@ export async function resolveWindowProcessFromAgyExtension(currentWorkspaceFsPat
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  const version = context.extension?.packageJSON?.version || '0.8.1';
+  const version = context.extension?.packageJSON?.version || '0.8.3';
   currentExtensionPath = context.extensionPath;
 
   // Create separated output channels
@@ -134,6 +134,15 @@ export function activate(context: vscode.ExtensionContext) {
         activityChannel?.appendLine('Polling interval configuration changed. Re-initializing timer...');
         setupPolling();
       }
+      if (e.affectsConfiguration('antigravityCreditResumer.weeklyCheckIntervalMinutes')) {
+        const weeklyMins = vscode.workspace
+          .getConfiguration('antigravityCreditResumer')
+          .get<number>('weeklyCheckIntervalMinutes', 30);
+        activityChannel?.appendLine(
+          `Weekly adaptive polling interval configuration changed to ${weeklyMins} minutes. Re-evaluating...`
+        );
+        pollIntervalTick(true);
+      }
       if (e.affectsConfiguration('antigravityCreditResumer.showStatusBar')) {
         const show = vscode.workspace.getConfiguration('antigravityCreditResumer').get<boolean>('showStatusBar', true);
         if (show) {
@@ -153,23 +162,29 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.window.onDidChangeWindowState((e) => {
       if (e.focused) {
-        scheduleDebouncedTick();
+        scheduleDebouncedTick(true);
       }
     }),
     vscode.window.onDidChangeActiveTextEditor(() => {
-      scheduleDebouncedTick();
+      scheduleDebouncedTick(false);
     })
   );
 }
 
 let eventDebounceTimer: NodeJS.Timeout | undefined;
-function scheduleDebouncedTick() {
+let pendingForcedInteractiveTick = false;
+function scheduleDebouncedTick(isForcedInteractiveTick: boolean = false) {
+  if (isForcedInteractiveTick) {
+    pendingForcedInteractiveTick = true;
+  }
   if (eventDebounceTimer) {
     clearTimeout(eventDebounceTimer);
   }
   eventDebounceTimer = setTimeout(() => {
     eventDebounceTimer = undefined;
-    pollIntervalTick();
+    const forced = pendingForcedInteractiveTick;
+    pendingForcedInteractiveTick = false;
+    pollIntervalTick(forced);
   }, 500);
 }
 
@@ -191,6 +206,7 @@ export function deactivate() {
     clearTimeout(eventDebounceTimer);
     eventDebounceTimer = undefined;
   }
+  pendingForcedInteractiveTick = false;
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = undefined;
@@ -230,22 +246,33 @@ function setupPolling() {
   appendToLogFile('resumer-debug.log', `[${new Date().toLocaleString()}] ${startMsg}\n`);
 
   tickCount = 0;
-  pollIntervalTick(); // Immediate execution
-  pollTimer = setInterval(pollIntervalTick, intervalSeconds * 1000);
+  pollIntervalTick(false); // Immediate execution
+  pollTimer = setInterval(() => {
+    pollIntervalTick(false);
+  }, intervalSeconds * 1000);
 }
 
-async function pollIntervalTick() {
+async function pollIntervalTick(isForcedInteractiveTick: boolean = false) {
   if (!autoResumer) return;
 
   try {
+    if (
+      !isForcedInteractiveTick &&
+      typeof (autoResumer as any).isWeeklyCapThrottled === 'function' &&
+      (autoResumer as any).isWeeklyCapThrottled(Date.now())
+    ) {
+      autoResumer.evaluateDiskVersionGuard(currentExtensionPath);
+      return;
+    }
+
     const currentWorkspaceFsPath = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0
       ? vscode.workspace.workspaceFolders[0].uri.fsPath
       : undefined;
 
-    const intervalSeconds = vscode.workspace
-      .getConfiguration('antigravityCreditResumer')
-      .get<number>('checkInterval', 60);
-    autoResumer.recordPoll(intervalSeconds);
+    const config = vscode.workspace.getConfiguration('antigravityCreditResumer');
+    const intervalSeconds = config.get<number>('checkInterval', 60);
+    const weeklyIntervalMinutes = config.get<number>('weeklyCheckIntervalMinutes', 30);
+    (autoResumer as any).recordPoll(intervalSeconds, weeklyIntervalMinutes);
 
     // Tier 1: Direct in-process extension bridge from built-in `google.google-antigravity`
     let targetProcess = await resolveWindowProcessFromAgyExtension(currentWorkspaceFsPath);
@@ -336,7 +363,12 @@ async function pollIntervalTick() {
     startupRetryCount = 0;
 
     autoResumer.log(`Processing PID ${targetProcess.pid} for current workspace (${targetProcess.workspaceId || 'global'})...`);
-    let credits = await queryCreditStatusForProcess(targetProcess);
+    const includeQuotaSummary =
+      isForcedInteractiveTick ||
+      (typeof (autoResumer as any).shouldFetchQuotaSummary === 'function'
+        ? Boolean((autoResumer as any).shouldFetchQuotaSummary(Date.now(), targetProcess.pid))
+        : true);
+    let credits = await (queryCreditStatusForProcess as any)(targetProcess, { includeQuotaSummary });
 
     // If Tier 1 extension bridge port failed transiently, fallback once to Tier 2 OS process discovery
     if (!credits) {
@@ -350,7 +382,14 @@ async function pollIntervalTick() {
       const fallbackProcess = await findTargetWorkspaceProcess(discovered, currentWorkspaceFsPath);
       if (fallbackProcess) {
         targetProcess = fallbackProcess;
-        credits = await queryCreditStatusForProcess(targetProcess);
+        const fallbackIncludeSummary =
+          isForcedInteractiveTick ||
+          (typeof (autoResumer as any).shouldFetchQuotaSummary === 'function'
+            ? Boolean((autoResumer as any).shouldFetchQuotaSummary(Date.now(), targetProcess.pid))
+            : true);
+        credits = await (queryCreditStatusForProcess as any)(targetProcess, {
+          includeQuotaSummary: fallbackIncludeSummary,
+        });
       }
     }
 
@@ -375,13 +414,13 @@ async function pollIntervalTick() {
         if (reconnectRetryTimer) clearTimeout(reconnectRetryTimer);
         reconnectRetryTimer = setTimeout(() => {
           reconnectRetryTimer = undefined;
-          pollIntervalTick();
+          pollIntervalTick(false);
         }, 3000);
       } else {
-        autoResumer.handleSchemaDrift(
-          `Process PID ${targetProcess.pid} is running, but GetUserStatus failed across all ports (${targetProcess.ports.join(', ')}) after 3 retries`,
-          targetProcess
+        autoResumer.log(
+          `Credit query still failing for live PID ${targetProcess.pid} on ports (${targetProcess.ports.join(', ')}) after 3 rapid retries; remaining in API_DARK until connectivity recovers.`
         );
+        autoResumer.handleApiDark(targetProcess);
         autoResumer.evaluateDiskVersionGuard(currentExtensionPath);
       }
     }

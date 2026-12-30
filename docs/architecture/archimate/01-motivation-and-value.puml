@@ -1,0 +1,86 @@
+@startuml
+!include <archimate/Archimate>
+
+title ArchiMate 3.2 - View 01: Motivation & Value (v0.9.0)
+
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 28
+skinparam ranksep 34
+skinparam padding 6
+skinparam wrapWidth 210
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+
+top to bottom direction
+
+Grouping(grp_stakeholders, "Stakeholders") {
+  Motivation_Stakeholder(stk_dev, "Developer /\nAI Power User")
+  Motivation_Stakeholder(stk_sec, "Security & Privacy\nReviewer")
+}
+
+Grouping(grp_drivers, "Drivers & Assessments") {
+  Motivation_Driver(drv_unattended, "Unattended Overnight\nAI Execution")
+  Motivation_Driver(drv_quota, "Dual-Window & Dual-Pool\nQuota Complexity\n(5h + Weekly; Gemini + 3P)")
+  Motivation_Driver(drv_privacy, "Zero-Cloud\nLocal-Only Privacy")
+  Motivation_Driver(drv_blast, "Multi-Chat\nBlast-Radius Safety")
+
+  Motivation_Assessment(asm_stall, "Quota Depletion Stalls\nLong Agent Runs")
+  Motivation_Assessment(asm_race, "Concurrent IDE + App\nDuplicate Resume Risk")
+  Motivation_Assessment(asm_storm, "Unbounded Batch Resumes\nBurn Refilled Credits")
+}
+
+Grouping(grp_goals, "Strategic Goals") {
+  Motivation_Goal(goal_cont, "Continuous Unattended\nAgent Progress")
+  Motivation_Goal(goal_single, "Deterministic Single-Winner\nCross-Host Resume")
+  Motivation_Goal(goal_priv, "Zero-Telemetry\nWorkstation Privacy")
+  Motivation_Goal(goal_safe, "Controlled Blast-Radius\nBatch Dispatch")
+}
+
+Grouping(grp_req_pri, "Architecture Requirements & Principles") {
+  Motivation_Requirement(req_dual, "Dual-Host Runtime\n(IDE .vsix + App Sidecar)")
+  Motivation_Requirement(req_pools, "Dual-Pool & Dual-Window\nMonitoring (5h / Weekly)")
+  Motivation_Requirement(req_claim, "Atomic 0600 Claim Locks\n(O_CREAT | O_EXCL)")
+  Motivation_Requirement(req_fuse, "Staggered Dispatch &\nOverflow Fuse (halt / cap)")
+  Motivation_Requirement(req_obs, "Local Dashboard, Read-Only\nCLI & /credit-resumer Skill")
+
+  Motivation_Principle(pri_core, "Shared Pure-Node Core\n(src/core/)")
+  Motivation_Principle(pri_loopback, "Loopback-Only 127.0.0.1\nZero-Egress Operation")
+  Motivation_Principle(pri_failclosed, "Fail-Closed Default\n(overflowPolicy = halt)")
+  Motivation_Principle(pri_resilience, "API_DARK & SCHEMA_DRIFT\nFail-Safe Degradation")
+}
+
+Rel_Association_Down(stk_dev, drv_unattended)
+Rel_Association_Down(stk_dev, drv_quota)
+Rel_Association_Down(stk_sec, drv_privacy)
+Rel_Association_Down(stk_sec, drv_blast)
+
+Rel_Association_Up(asm_stall, drv_unattended)
+Rel_Association_Up(asm_race, drv_quota)
+Rel_Association_Up(asm_storm, drv_blast)
+
+Rel_Influence_Down(drv_unattended, goal_cont, "+")
+Rel_Influence_Down(drv_quota, goal_single, "+")
+Rel_Influence_Down(drv_privacy, goal_priv, "+")
+Rel_Influence_Down(drv_blast, goal_safe, "+")
+
+Rel_Realization_Up(req_dual, goal_cont)
+Rel_Realization_Up(req_pools, goal_cont)
+Rel_Realization_Up(req_claim, goal_single)
+Rel_Realization_Up(req_fuse, goal_safe)
+Rel_Realization_Up(req_obs, goal_safe)
+
+Rel_Influence_Up(pri_core, req_dual, "enables")
+Rel_Influence_Up(pri_resilience, req_pools, "protects")
+Rel_Influence_Up(pri_loopback, goal_priv, "enforces")
+Rel_Influence_Up(pri_failclosed, req_fuse, "governs")
+
+legend right
+  |= ArchiMate 3.2 Motivation Layer |
+  | Synchronized with model.archimate.xml |
+  | Scope: Antigravity Credit Auto-Resumer v0.9.0 |
+endlegend
+@enduml

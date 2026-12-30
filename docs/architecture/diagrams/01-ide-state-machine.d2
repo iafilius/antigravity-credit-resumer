@@ -1,0 +1,251 @@
+direction: down
+
+title: "Antigravity IDE Auto-Resumer State Machine (v0.9.0)" {
+  near: top-center
+  shape: text
+  style: {
+    font-size: 24
+    bold: true
+    font-color: "#0F172A"
+  }
+}
+
+classes: {
+  init: {
+    shape: rectangle
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#475569"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#0F172A"
+      bold: true
+    }
+  }
+  healthy: {
+    shape: rectangle
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#059669"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#065F46"
+      bold: true
+    }
+  }
+  warning: {
+    shape: rectangle
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#92400E"
+      bold: true
+    }
+  }
+  depleted: {
+    shape: rectangle
+    style: {
+      fill: "#FEF2F2"
+      stroke: "#DC2626"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#991B1B"
+      bold: true
+    }
+  }
+  dispatch: {
+    shape: rectangle
+    style: {
+      fill: "#EFF6FF"
+      stroke: "#2563EB"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#1E3A8A"
+      bold: true
+    }
+  }
+  fault_dark: {
+    shape: rectangle
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#9A3412"
+      bold: true
+    }
+  }
+  fault_drift: {
+    shape: rectangle
+    style: {
+      fill: "#FDF2F8"
+      stroke: "#BE185D"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#831843"
+      bold: true
+    }
+  }
+  guard: {
+    shape: rectangle
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#7C3AED"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#4C1D95"
+      bold: true
+    }
+  }
+}
+
+normal_flow: "Quota Monitoring, Depletion & Auto-Resume Lifecycle" {
+  style: {
+    fill: "#F8FAFC"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#334155"
+    bold: true
+  }
+
+  INITIALIZING: "INITIALIZING\nDiscover IDE LS & resolve\nactive model + workspace root" {
+    class: init
+  }
+
+  DOWNCOUNTING: "DOWNCOUNTING\nActive quota > 5%\nPoll: 60s (summary every 5m\nor when quota < 50%)" {
+    class: healthy
+  }
+
+  LOW_QUOTA: "LOW_QUOTA\nDegradation zone (<= 5%)\nNot exhausted; idle chats\nsuppressed (eligibility fence)" {
+    class: warning
+  }
+
+  SWITCHING_MODEL: "SWITCHING_MODEL\nmode = 'auto' & eligible chat\nPick best alternate (> 5%,\nsame model family preferred)" {
+    class: warning
+  }
+
+  WAITING_FOR_REFILL: "WAITING_FOR_REFILL\n5h bucket depleted (<= 0.1%)\nArmed if eligible root chat;\nretry plateau cap = 2" {
+    class: depleted
+  }
+
+  WEEKLY_LIMIT: "WEEKLY_LIMIT\nWeekly <= 0.1% or 5h disabled\nor reset > 6h; poll 30m\n(60s in final 60m / focus)" {
+    class: depleted
+  }
+
+  REFILL_DETECTED: "REFILL_DETECTED\n5h >= 50% (weekly > 5%)\nOR jump >= +10% OR >= 90%" {
+    class: dispatch
+  }
+
+  DISPATCHING_RESUME: "DISPATCHING_RESUME\nAcquire O_EXCL claim lock;\nPOST SendUserCascadeMessage\n(modern + HTTP 400 fallback)" {
+    class: dispatch
+  }
+
+  RESUMING: "RESUMING\nContinuation prompt accepted;\nchat execution restarting" {
+    class: dispatch
+  }
+
+  INITIALIZING -> DOWNCOUNTING: "Model resolved (> 5%)"
+
+  DOWNCOUNTING -> LOW_QUOTA: "quota <= 5% (mode='stick')"
+  DOWNCOUNTING -> SWITCHING_MODEL: "quota <= 5% & mode='auto'\n& alt > 5%"
+  LOW_QUOTA -> SWITCHING_MODEL: "mode='auto' & alt > 5%"
+
+  SWITCHING_MODEL -> DOWNCOUNTING: "Switch HTTP 200\n(disarm watch)"
+  SWITCHING_MODEL -> WAITING_FOR_REFILL: "No alt > 5% or\nswitch failed"
+
+  DOWNCOUNTING -> WAITING_FOR_REFILL: "quota <= 0.1%\n(5h depleted)"
+  LOW_QUOTA -> WAITING_FOR_REFILL: "Reaches 0%"
+
+  LOW_QUOTA -> WEEKLY_LIMIT: "Weekly <= 0.1% /\n5h disabled / reset > 6h"
+  WAITING_FOR_REFILL -> WEEKLY_LIMIT: "Weekly cap reached"
+
+  WAITING_FOR_REFILL -> DOWNCOUNTING: "Manual switch > 5%\n(disarms watch)"
+
+  WAITING_FOR_REFILL -> REFILL_DETECTED: "Refill signal\n& retries < 2"
+  WEEKLY_LIMIT -> REFILL_DETECTED: "Early renewal or\nweekly reset"
+
+  REFILL_DETECTED -> DISPATCHING_RESUME: "Log refill & target"
+  DISPATCHING_RESUME -> RESUMING: "HTTP 200 or claimed"
+  RESUMING -> DOWNCOUNTING: "Disarm watch &\nreset retry plateau"
+  DISPATCHING_RESUME -> WAITING_FOR_REFILL: "Failed (release lock;\ncap 2 retries at plateau)" {
+    style: {
+      stroke: "#DC2626"
+      stroke-dash: 3
+    }
+  }
+}
+
+fault_recovery: "Fault States & Disk Version Reload Guard (Self-Heal)" {
+  style: {
+    fill: "#FFFDF7"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#334155"
+    bold: true
+  }
+
+  API_DARK: "API_DARK\nPort/RPC unreachable or\ntransient empty catalog\nRetries discovery every 60s" {
+    class: fault_dark
+  }
+
+  SCHEMA_DRIFT: "SCHEMA_DRIFT\nHTTP 400/404/501 or\ninvalid GetUserStatus JSON\nAlert logged & banner shown" {
+    class: fault_drift
+  }
+
+  DISK_GUARD: "Disk Version Reload Guard\ndetectNewerInstalledVersion()\nScans ~/.antigravity-ide/extensions\n(ignores .obsolete)" {
+    class: guard
+  }
+
+  RELOAD_REQUIRED: "RELOAD_REQUIRED\nTooltip badge & prompt:\nRestart Extension Host" {
+    class: guard
+  }
+
+  AUTO_RESTART: "Auto-Restart Extension Host\nworkbench.action.restartExtensionHost\n(single-shot self-heal)" {
+    class: guard
+  }
+
+  API_DARK -> DISK_GUARD: "Check disk semver"
+  SCHEMA_DRIFT -> DISK_GUARD: "Check disk semver"
+  DISK_GUARD -> AUTO_RESTART: "Fault state & first attempt"
+  DISK_GUARD -> RELOAD_REQUIRED: "Healthy state &\nnewer .vsix on disk"
+}
+
+normal_flow.DOWNCOUNTING -> fault_recovery.API_DARK: "RPC timeout / empty catalog" {
+  style: {
+    stroke: "#EA580C"
+    stroke-dash: 3
+  }
+}
+fault_recovery.API_DARK -> normal_flow.DOWNCOUNTING: "LS rediscovered" {
+  style: {
+    stroke: "#059669"
+  }
+}
+normal_flow.DOWNCOUNTING -> fault_recovery.SCHEMA_DRIFT: "Schema drift" {
+  style: {
+    stroke: "#BE185D"
+    stroke-dash: 3
+  }
+}
+normal_flow.DOWNCOUNTING -> fault_recovery.DISK_GUARD: "Tick version check" {
+  style: {
+    stroke: "#7C3AED"
+    stroke-dash: 3
+  }
+}
+fault_recovery.AUTO_RESTART -> normal_flow.INITIALIZING: "Host auto-restarted" {
+  style: {
+    stroke: "#7C3AED"
+    stroke-width: 2
+  }
+}
+fault_recovery.RELOAD_REQUIRED -> normal_flow.INITIALIZING: "User restarts host" {
+  style: {
+    stroke: "#7C3AED"
+    stroke-dash: 3
+  }
+}

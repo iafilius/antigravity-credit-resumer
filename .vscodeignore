@@ -5,9 +5,16 @@
 .vscode-test/**
 *.code-workspace
 dist/**/*.map
+dist/plugin/**
+dist/antigravity-plugin/**
+dist/*.tar.gz
+dist/*.rb
 docs/**
+docs/architecture/**
+docs/dist/**
 openspec/**
 out/**
+plugin/**
 scripts/**
 src/**
 tests/**

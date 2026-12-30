@@ -1,0 +1,78 @@
+@startuml
+!include <archimate/Archimate>
+
+title ArchiMate 3.2 - View 04: Technology & Trust Boundaries (v0.9.0)
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 24
+skinparam ranksep 32
+skinparam padding 6
+skinparam wrapWidth 220
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+
+top to bottom direction
+
+Boundary(bnd_workstation, "Developer Workstation Trust Boundary (macOS / Linux / Windows)") {
+
+  Boundary(bnd_proc, "Zone 1: OS Process Isolation (--app_data_dir)") {
+    Technology_SystemSoftware(proc_ide, "Antigravity IDE Host\nPer-Workspace agy --hub / LS\n--app_data_dir=antigravity-ide")
+    Technology_SystemSoftware(proc_app, "Antigravity.app Global Hub\n~--app_data_dir=antigravity\n~--subclient_type=hub")
+    Technology_SystemSoftware(proc_sidecar, "Node.js Sidecar Process\nnode sidecar.js (restart_policy: always)\nui_config.views: AUX_PANE + SIDEBAR")
+    Technology_SystemSoftware(proc_cli, "agy-resumer CLI Process\n(ephemeral, read-only)")
+  }
+
+  Boundary(bnd_loopback, "Zone 2: Loopback Network Boundary (127.0.0.1 ONLY - No 0.0.0.0)") {
+    Technology_CommunicationNetwork(net_lo, "127.0.0.1 Loopback Interface")
+    Technology_Interface(ifc_rpc_lo, "Local Connect-RPC (HTTPS/HTTP)\nHeader: X-Codeium-Csrf-Token\nTimeout: 3s-4s")
+    Technology_Interface(ifc_dash_lo, "Dashboard HTTP Server (ADR-009)\n127.0.0.1:ANTIGRAVITY_SIDECAR_WEB_PORT\nGET /preload.js | POST X-Sidecar-Token (64 KB cap)")
+  }
+
+  Boundary(bnd_fs, "Zone 3: Local Filesystem Security Boundary") {
+    Technology_Artifact(fs_daemon, "~/.gemini/antigravity/\ndaemon/hub_*.json + lib/.../sidecar_sdk/preload.js\n(Read-Only Port, CSRF & Theme Bridge)")
+    Technology_Artifact(fs_brain, "~/.gemini/antigravity/brain/<id>/\n.system_generated/logs/transcript.jsonl\n(Read-Only 256 KB Tail)")
+    Technology_Artifact(fs_claims, "~/.gemini/antigravity-credit-resumer/\nclaims/<cascadeId>--<windowKey>.lock\n(POSIX 0600, O_CREAT|O_EXCL, 24h TTL)")
+    Technology_Artifact(fs_state, "~/.gemini/antigravity-credit-resumer/\nstate.json, config.json, logs/sidecar.log\n(Atomic tmp + rename)")
+    Technology_Artifact(fs_wslogs, "<workspace>/.logs/\nIDE Extension Activity & Debug Logs")
+  }
+}
+
+Boundary(bnd_egress, "Zone 4: External Network Perimeter (ZERO EGRESS FROM RESUMER)") {
+  Technology_Node(ext_cloud, "External Internet / Telemetry Endpoints\n(BLOCKED BY DESIGN:\nZero Outbound Calls From Extension,\nSidecar, Dashboard, or CLI)")
+}
+
+' Process supervision & isolation
+Rel_Triggering_Right(proc_app, proc_sidecar, "spawns & injects\nANTIGRAVITY_SIDECAR_WEB_PORT")
+
+' Loopback communications
+Rel_Realization_Down(proc_ide, ifc_rpc_lo, "binds 127.0.0.1")
+Rel_Realization_Down(proc_app, ifc_rpc_lo, "binds 127.0.0.1")
+Rel_Realization_Down(proc_sidecar, ifc_dash_lo, "binds 127.0.0.1")
+Rel_Association_Right(ifc_rpc_lo, net_lo)
+Rel_Association_Left(ifc_dash_lo, net_lo)
+Rel_Flow_Down(proc_sidecar, ifc_rpc_lo, "Connect-RPC\n+ CSRF token")
+
+' Filesystem access
+Rel_Access_r_Down(proc_sidecar, fs_daemon, "discover Hub &\nload /preload.js")
+Rel_Access_r_Down(proc_sidecar, fs_brain, "tail 256 KB")
+Rel_Access_rw_Down(proc_sidecar, fs_claims, "wx 0600")
+Rel_Access_rw_Down(proc_ide, fs_claims, "wx 0600")
+Rel_Access_rw_Down(proc_sidecar, fs_state, "atomic write")
+Rel_Access_r_Down(proc_cli, fs_state, "read-only")
+Rel_Access_w_Down(proc_ide, fs_wslogs, "append logs")
+
+' Zero egress boundary
+Rel_Association_Down(net_lo, ext_cloud, "NO DIRECT ROUTE\n(Zero Telemetry / Zero Cloud Sync)")
+
+legend right
+  |= Security & Trust Guarantees (v0.9.0 / ADR-009) |
+  | 1. Strict 127.0.0.1 loopback binding (ANTIGRAVITY_SIDECAR_WEB_PORT) |
+  | 2. X-Codeium-Csrf-Token on Connect-RPC; X-Sidecar-Token on mutating POSTs |
+  | 3. Atomic 0600 claim locks prevent cross-host double-resume |
+  | 4. Zero outbound network calls from any resumer component |
+endlegend
+@enduml

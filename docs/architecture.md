@@ -1,159 +1,50 @@
-# Architecture & Implementation Details
+# Architecture Overview
 
-This document explains how the Antigravity Credit Auto-Resumer extension detects when the agent session is active, identifies credit exhaustion, and handles automated continuation prompts once credits are refilled or model configurations are adjusted.
+**Antigravity Credit Auto-Resumer (v0.9.0)** is a zero-cloud, local-first automation system built from a single shared pure-Node core (`src/core/`) that powers both the **Antigravity IDE / VS Code Extension (`.vsix`)** and the native **Antigravity App Plugin** (persistent Sidecar, loopback HTML Dashboard, read-only `agy-resumer` CLI, and `/credit-resumer` Skill).
 
-For a detailed breakdown of the model detection logic specifically, see [docs/model-detection.md](model-detection.md).
+> This document is the concise executive bridge to the full Principal-Architect documentation suite under [`docs/architecture/`](./architecture/README.md).
 
----
+![Dual-Host System Architecture](./architecture/diagrams/images/hero-dual-host-architecture.jpg)
 
-## High-Level Architecture Flow
-
-The auto-resumer runs on a background polling interval supplemented by event-driven triggers. During each tick, it executes process discovery, reads credit balances, evaluates active agent sessions, and triggers continuation actions if quotas reload or alternative models are selected.
-
-```mermaid
-graph TD
-    A[Window Focus / Doc Change] -->|Immediate trigger| E
-    B[Background Timer - 60s default] -->|Scheduled trigger| E
-    E[pollIntervalTick] --> C{Process Cache Valid?}
-    C -- No --> D[Scan OS Processes via ps / wmic]
-    D --> F[Identify Language Server PIDs & CSRF Tokens]
-    F --> G[Resolve Listening Ports via lsof / netstat]
-    C -- Yes --> H[Use Cached Process Info]
-    G --> I[Query: /GetUserStatus]
-    H --> I
-    I --> J[resolveActiveModelId - 6-step heuristic]
-    J --> K{Model Quota Exhausted?}
-    K -- Yes <= 0.1% --> L[Set waitingForRefill = true]
-    L --> M{modelSelectionMode == auto?}
-    M -- Yes --> N[Find Alternate Model with > 5% Quota]
-    N -- Alternate Found --> O[Resume Cascade with requestedModel]
-    N -- None Found --> P[Wait for Refill Polling]
-    M -- No - stick --> P
-    K -- No --> Q{Was waitingForRefill == true AND quota >= 50%?}
-    Q -- Yes --> R[Get Most Active Trajectory - workspace-scoped]
-    R --> S[Resume Cascade via /SendUserCascadeMessage]
-    Q -- No --> T[Idle - Update Status Bar]
-```
+*Editable vector blueprint: [`hero-dual-host-architecture.svg`](./architecture/diagrams/hero-dual-host-architecture.svg) | Source: [`hero-dual-host-architecture.d2`](./architecture/diagrams/hero-dual-host-architecture.d2).*
 
 ---
 
-## Technical Mechanisms
+## v0.9.0 Dual-Host Architecture Summary
 
-### 1. Process and Dynamic Port Discovery
+### 1. Shared Core & Strict Host Isolation (`src/core/`)
 
-Before any request is sent, the extension must locate the running Antigravity server and its dynamic communication ports.
+All local Connect-RPC discovery, dual-window quota monitoring, transcript inspection, Hub multi-chat orchestration, atomic state persistence, and cross-host claim locking live in VS Code-free TypeScript modules under `src/core/`:
 
-* **Tier 1 — In-Process Extension Bridge**: In [extension.ts](../src/extension.ts), `resolveWindowProcessFromAgyExtension()` inspects `vscode.extensions.getExtension('google.google-antigravity')?.exports` (`{ csrfToken, port }`) to immediately bind the current window's `agy --hub` instance without spawning OS shell commands.
-* **Tier 2 — OS Command Scanning**: In [process-detector.ts](../src/process-detector.ts), `detectProcesses()` runs a dynamic OS process check (`ps -ax` on macOS/Linux or `wmic` on Windows) to search for command lines with `agy` (`--hub`) or `language_server` and `--csrf_token` (supporting both `--key=value` and `--key value` syntax, `--hub-port`, `--workspace_id`, and multiple `--add-dir` workspace roots).
-* **Port & Protocol Resolution**: `postConnectRpc()` supports both HTTPS (self-signed TLS) and plain HTTP (`--hub-port` on `127.0.0.1`), automatically falling back from HTTPS to HTTP on TLS/socket error.
-* **Caching**: Process information (PID, CSRF token, resolved ports) is cached in-memory in [extension.ts](../src/extension.ts). The extension performs a fast verification tick and only spawns process scanning shell commands if the cache is empty or every fourth tick to minimize CPU overhead.
-* **Survival Sweeps**: Cached processes are only evicted if `process.kill(pid, 0)` returns `ESRCH` (process not found). `EPERM` errors from permission-restricted processes do **not** trigger eviction.
-* **Proactive Schema & Protocol Drift Guard (`SCHEMA_DRIFT`)**: `validateUserStatusSchema()` verifies the structural contract of `GetUserStatus` responses. If the IDE changes its RPC JSON structure, returns HTTP 400/404/501, or fails process/port binding across 3 consecutive ticks while Antigravity is active, the extension transitions from `API_DARK` (`Reconnecting...`) to `SCHEMA_DRIFT` (`$(warning) AGY: IDE Changed — Update Needed` with error background) and emits a one-time diagnostic warning toast.
-* **On-Disk Version Watcher & Self-Healing Reload**: `evaluateDiskVersionGuard()` compares the running in-memory extension version against `~/.antigravity-ide/extensions/`. If a newer version is installed on disk while the window is in `API_DARK` or `SCHEMA_DRIFT`, it automatically triggers `workbench.action.restartExtensionHost` so open windows self-heal without manual reload.
+- **Antigravity IDE Adapter (`src/extension.ts`, `src/auto-resumer.ts`)**: Binds per-window `agy --hub` processes via Tier 1 (`google.google-antigravity` in-process exports) or Tier 2 OS discovery (`ps`/`wmic`, CLI `--csrf_token` or `ANTIGRAVITY_SERVER_CSRF_TOKEN` environment inspection, `lsof`/`netstat`), strictly excluding `hostKind === 'app'` processes. Cached processes are survival-checked via `process.kill(pid, 0)` (evicting only on `ESRCH`, never `EPERM`), and full OS process rescans run only on cache miss or every **10th tick** (`tickCount % 10 === 0`).
+- **Antigravity App Native Plugin (`src/plugin/sidecar-main.ts`, `src/plugin/dashboard-html.ts`, `src/core/hub-resumer-engine.ts`)**: Runs as a managed Node.js sidecar (`restart_policy: "always"`) discovering `Antigravity.app`'s single global Hub via injected env vars (enriching `hubPid` from `~/.gemini/antigravity/daemon/hub_<port>.json`) or `hub_<pid>.json` files. Tracks multiple concurrent projects independently across the **`gemini`** and **`3p`** quota pools, registers native `ui_config.views` (`SIDECAR_UI_ENTRYPOINT_AUX_PANE` with `show_in_toolbar: true` at `/` + `SIDECAR_UI_ENTRYPOINT_SIDEBAR` at `/?view=sidebar`), binds strictly to `127.0.0.1` on `ANTIGRAVITY_SIDECAR_WEB_PORT`, serves `/preload.js` for host CSS theme sync and live `window.sidecar.ui.setTabTitle(...)` updates, enforces `X-Sidecar-Token` (`HTTP 401`) on mutating `POST` routes, and persists snapshots to `~/.gemini/antigravity-credit-resumer/state.json` for offline `agy-resumer status` queries ([ADR-009](./architecture/adrs/ADR-009-native-sidecar-ui-protocol-and-platform-boundaries.md)).
 
-### 2. Credit and Quota Monitoring
+### 2. Dual-Window Quota Fusion & Adaptive Polling
 
-To track credit pools and active model quotas, the extension requests status updates from the language server.
+- Queries `POST /exa.language_server_pb.LanguageServerService/GetUserStatus` and selectively fuses `POST /exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary` to separate **5-hour (`5h`)** rolling buckets from **7-day (`weekly`)** caps.
+- Normalizes Proto3 omitted `0.0` floats on metered quotas (`normalizeModelQuota()`) so exhausted buckets never read as unlimited (`100%`).
+- Transitions to `WEEKLY_LIMIT` under 7-day caps, throttling background checks to `weeklyCheckIntervalMinutes` (default `30m`) while unthrottling automatically on window focus (IDE) and inside the final reset window to catch early budget renewals.
+- Evaluates pre-mutation tick deltas (`+10%` jump, `5h` bucket refill with `weekly > 5%`, or `>= 90%`) so partial refills bounded by a lower weekly tail still trigger resumption cleanly.
 
-* **Endpoint**: HTTPS POST to `/exa.language_server_pb.LanguageServerService/GetUserStatus`
-* **Security & Protocol**: Requests bypass local self-signed TLS verification (`rejectUnauthorized: false`) and include the Connect protocol and CSRF token headers:
-  ```http
-  Connect-Protocol-Version: 1
-  X-Codeium-Csrf-Token: <discovered-token>
-  ```
-* **Active Model Resolution**: The active model is resolved via `resolveActiveModelId()` — a 6-step heuristic combining trajectory metadata, quota deltas, and configuration overrides. See [docs/model-detection.md](model-detection.md) for the full breakdown.
-* **Quota Exhaustion Evaluation**: If the resolved model's `remainingFraction` ≤ 0.001 (≤ 0.1%), the model is classified as exhausted. The status bar background shifts to warning/error and the extension transitions into a `waitingForRefill` state.
-* **Refill Detection**: A model transitions back to available when its `remainingFraction` rises from depleted or low quota (< 5%) to ≥ 50%. This threshold captures refill events that occurred between polling intervals.
+### 3. Safety Controls & Cross-Host Deduplication
 
-### 3. Active Session (Trajectory) Detection
-
-To resume the correct conversation, the system must identify the conversation that was active when the credits ran out.
-
-* **Endpoint**: `/exa.language_server_pb.LanguageServerService/GetAllCascadeTrajectories`
-* **Workspace Scoping**: The response contains all trajectories across all open workspaces. The extension filters to those matching the target process's `workspaceId` (derived from the workspace root URI) before selecting the most recent one.
-* **Active Conversation Heuristics**: From the workspace-matching trajectories, the extension targets the one with the latest `lastModifiedTime` or `lastUserInputTime` timestamp. If no timestamps are present it falls back to the first trajectory in the list.
-
-### 4. Automated Continuation Trigger
-
-When the resumer decides to continue the session (either because the quota refilled or an alternative model was selected):
-
-* **Endpoint**: HTTPS/HTTP POST to `/exa.language_server_pb.LanguageServerService/SendUserCascadeMessage`
-* **Payload Structure**:
-  ```json
-  {
-    "cascadeId": "<active-cascade-id>",
-    "items": [
-      { "text": "continue" }
-    ],
-    "cascadeConfig": {
-      "plannerConfig": {
-        "planModel": "<selected-model-id>"
-      }
-    },
-    "metadata": {
-      "ideName": "antigravity",
-      "extensionName": "antigravity",
-      "locale": "en"
-    }
-  }
-  ```
-  *(Automatically falls back to the legacy `{ message, selectedCascadeId, requestedModel, metadata }` payload if an older server returns HTTP 400.)*
-* **Status Updates & Logs**: Upon successful resumption, toast notifications are displayed and the resumption is logged to both the `Antigravity Credit Resumer Activity` output channel and the persistent history file.
+- **Interruption-Scoped Eligibility Fence**: Arms and resumes only conversations interrupted by depletion (`EXECUTOR_TERMINATION_REASON_ERROR` or recently `RUNNING` / `notFullyIdle` / `hasRunningSubagents`), suppressing finished idle chats (`NO_TOOL_CALL`, `USER_CANCELED`, `STOPPED`) and historical zombie errors via a recency fence.
+- **Overflow Safety Fuse & Staggered Dispatch (App Hub)**: Enforces `maxConcurrentResumes` (default `10`), fail-closed `overflowPolicy: "halt"` (default) or `"cap"`, and `resumeStaggerSeconds` (default `5s`), aborting and re-arming remaining candidates immediately if HTTP `429` / `RESOURCE_EXHAUSTED` occurs mid-batch.
+- **Cross-Host Atomic Claim Ledger (`src/core/claim-ledger.ts`)**: Both IDE and App Sidecar acquire `O_CREAT | O_EXCL` (`0600`) locks in `~/.gemini/antigravity-credit-resumer/claims/` using the unified `computeRefillWindowKey(fiveHourResetTime, nowMs)` invariant, guaranteeing at-most-once resumption even when both hosts observe the same workspace simultaneously.
+- **Schema-Drift Guard & Self-Healing Reload**: Separates transient outages (`API_DARK`) from genuine upstream RPC contract changes (`SCHEMA_DRIFT`), and automatically restarts the IDE Extension Host once if a newer version is installed on disk while stuck in `API_DARK` or `SCHEMA_DRIFT`.
 
 ---
 
-## Persistent Logging
+## Solution Architecture Suite Navigation
 
-All activity and debug output is mirrored to local disk files inside the active workspace under `.logs/`.
-
-### Log Files
-
-| File | Contents |
-|---|---|
-| `.logs/resumer-debug.log` | All activity channel messages; high-frequency tick details only when `debugLogging` is enabled |
-| `.logs/resumer-history.md` | Append-only Markdown table of high-level events (initialization, exhaustion, model switches, resumptions) |
-
-### Log Rotation
-
-On extension activation, if `resumer-debug.log` exceeds **5 MB** it is renamed to `resumer-debug.log.bak` (overwriting any previous backup) and a fresh log file is started. This prevents unbounded disk growth during long-running overnight sessions.
-
-### History Report Format
-
-`resumer-history.md` entries are written in Markdown table format and include: timestamp, PID of the monitoring window, event type, and event details. The PID column allows log entries from multiple simultaneously open VS Code windows to be distinguished.
-
-### Fail-Safe
-
-Folder creation and file write failures (restricted permissions, disk full) do **not** crash the extension or interrupt the background polling loop.
-
----
-
-## Sleep / Suspend & Power Management Behavior
-
-For overnight execution or long-term automated runs, it is critical to understand how the extension interacts with host power-saving states.
-
-### The Sleep / Standby Freeze
-
-When the host computer enters a sleep, standby, or suspend state:
-
-* **Timer Deactivation**: The CPU pauses, freezing the Node.js event loop in the VS Code extension host. All background checking intervals (`setInterval`) are paused.
-* **No Auto-Wake**: The extension runs in standard user-space and does NOT have administrative access to schedule hardware Real-Time Clock (RTC) wake timers. It cannot wake the computer up when credit refills occur.
-
-### Automatic Wake-up Resumption Lifecycle
-
-When the user manually wakes the laptop (e.g., opening the lid or pressing a key):
-
-1. **Immediate Evaluation Tick**: The JavaScript engine resumes the event loop, registers that the interval has elapsed, and immediately runs one sweep of `pollIntervalTick()`.
-2. **Network Delays**: If the system wakes up before the network interface (Wi-Fi/Ethernet) reconnects, the local language server fails to fetch updated credit status from the cloud. The tick logs a warning and remains in the `waitingForRefill` state.
-3. **Auto-Recovery**: On the subsequent polling tick (or after network re-association), the query to `/GetUserStatus` succeeds, detects the refill, and triggers `SendUserCascadeMessage` to resume the active cascade automatically.
-
-### Workarounds to Prevent Sleep During Overnight Runs
-
-To ensure cascades run and resume unattended overnight, the computer must be prevented from entering standby:
-
-* **macOS Caffeinate**: Run the native `caffeinate` command in the terminal to keep the OS awake indefinitely:
-  ```bash
-  caffeinate
-  ```
-  *(Or `caffeinate -u -t 7200` to prevent sleep for 2 hours.)*
-* **Windows PowerToys Awake**: Enable the PowerToys Awake utility in the system tray to keep the PC active on-demand.
-* **Power Configurations**: Set the computer's plugged-in sleep timer to "Never" in the system settings (while allowing the display to turn off safely).
+| Document / Artifact | Description |
+| --- | --- |
+| **[Solution Architecture (arc42 / ISO 42010)](./architecture/solution-architecture.md)** | Complete Tier-L v0.9.0 Solution Architecture embedding ArchiMate views, C4 Context & Containers, Native Sidecar UI protocol, Day-2 state-transition matrices, behavioral state machines, sequence flows, quantitative graphs, and hero visuals |
+| **[Architecture Hub (`docs/architecture/README.md`)](./architecture/README.md)** | Index of viewpoints, C4/D2 diagrams, graphs, ADRs (`ADR-001`..`ADR-009`), executable contracts, `make docs-check` / `verify_architecture_drift.py` gates, and reproducible `make docs` A4 PDF generation |
+| **[Live Status Summary (`docs/architecture/status-summary.md`)](./architecture/status-summary.md)** | Deterministically generated repository inventory verified by `scripts/generate_status_summary.py --check` |
+| **[Executable Contracts (`docs/architecture/contracts/`)](./architecture/contracts/)** | JSON Schema Draft 2020-12 contracts (`config.schema.json`, `state.schema.json`, `sidecar.schema.json`) enforced by Vitest and `scripts/verify_architecture_drift.py` |
+| **[ArchiMate 3.2 Model (`model.archimate.xml`)](./architecture/archimate/model.archimate.xml)** | Single-source ArchiMate 3.2 Open Exchange Format model plus five rendered viewpoints: [01 Motivation](./architecture/archimate/01-motivation-and-value.svg), [02 Dual-Host Layered](./architecture/archimate/02-dual-host-layered-overview.svg), [03 Application Cooperation](./architecture/archimate/03-application-cooperation.svg), [04 Technology & Trust](./architecture/archimate/04-technology-and-trust-boundaries.svg), [05 Implementation & Migration](./architecture/archimate/05-implementation-and-migration.svg) |
+| **[Architecture Decision Records (`docs/architecture/adrs/`)](./architecture/adrs/README.md)** | Nine traceable MADR 4.0 ADRs (`ADR-001` through `ADR-009`) linking design rationale and invalidation triggers directly to `src/`, `plugin/`, and Vitest suites |
+| **[Threat Model & Privacy](./architecture/threat-model-and-privacy.md)** | Local trust boundaries, STRIDE threat analysis, loopback/CSRF security posture, and zero-cloud data inventory |
+| **[Model Detection & Pool Classification](./model-detection.md)** | Deep dive into the IDE 5-step `resolveActiveModelId()` waterfall (plus 7-tier cold start), App Hub 256 KB transcript dual-pool resolver, and test coverage |
+| **[Operations & Troubleshooting Runbook](./operations-and-troubleshooting.md)** | Dual-host installation, loopback HTTP API, `agy-resumer` CLI, exact log/state contracts, incident triage (`API_DARK`, `SCHEMA_DRIFT`, `OVERFLOW_HALTED`, `WEEKLY_LIMIT`), and sleep/wake guidance |

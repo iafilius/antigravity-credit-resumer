@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-label="Dual-Window Quota Dynamics (5h vs 7d) and Adaptive Polling Cadence">
+  <title>Dual-Window Quota Dynamics (5h vs 7d) and Adaptive Polling Cadence</title>
+  <defs>
+    <marker id="arrow-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
+    </marker>
+    <pattern id="hatch-weekly" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#FECACA" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="eff-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0D9488" stop-opacity="0.01"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.0" y="0.0" width="1120.0" height="660.0" fill="#F8FAFC"/>
+  <rect x="14.0" y="14.0" width="1092.0" height="632.0" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.20" rx="12.0"/>
+  <rect x="14.0" y="14.0" width="1092.0" height="6.0" fill="#0F172A" rx="3.0"/>
+  <text x="36.0" y="46.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18.5" font-weight="700" fill="#0F172A" text-anchor="start">Dual-Window Quota Dynamics (5h vs 7d) &amp; Adaptive Polling Cadence</text>
+  <text x="36.0" y="66.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.3" font-weight="400" fill="#64748B" text-anchor="start">v0.9.0 Effective Quota = min(5h, 7d) | Exhaustion &lt;= 5% | Refill Jump &gt;= +10pp | Weekly Cap Backoff 60s -&gt; 30m -&gt; T-60m Fast-Reversion</text>
+  <rect x="976.0" y="30.0" width="108.0" height="24.0" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.00" rx="12.0"/>
+  <text x="1030.0" y="45.6" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="600" fill="#2563EB" text-anchor="middle">FIG 01 · v0.9.0</text>
+  <line x1="36.0" y1="78.0" x2="1084.0" y2="78.0" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="92.0" y="100.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.0" font-weight="700" fill="#0F172A" text-anchor="start">A. Dual-Window Quota Trajectory (% Remaining)</text>
+  <line x1="536.0" y1="96.0" x2="556.0" y2="96.0" stroke="#2563EB" stroke-width="2.00" stroke-dasharray="5,3"/>
+  <text x="562.0" y="99.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.3" font-weight="600" fill="#334155" text-anchor="start">5h Rolling Bucket</text>
+  <line x1="680.0" y1="96.0" x2="700.0" y2="96.0" stroke="#7C3AED" stroke-width="2.00" stroke-dasharray="2,3"/>
+  <text x="706.0" y="99.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.3" font-weight="600" fill="#334155" text-anchor="start">7d Weekly Tail</text>
+  <line x1="808.0" y1="96.0" x2="828.0" y2="96.0" stroke="#0D9488" stroke-width="3.00"/>
+  <text x="834.0" y="99.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.3" font-weight="600" fill="#334155" text-anchor="start">Effective min(5h, 7d)</text>
+  <line x1="962.0" y1="96.0" x2="982.0" y2="96.0" stroke="#D97706" stroke-width="1.50" stroke-dasharray="3,3"/>
+  <text x="988.0" y="99.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.3" font-weight="600" fill="#334155" text-anchor="start">Arm &lt;= 5%</text>
+  <rect x="268.4" y="114.0" width="98.0" height="254.0" fill="#FFFBEB" opacity="0.75"/>
+  <rect x="562.4" y="114.0" width="392.0" height="254.0" fill="#FEF2F2" opacity="0.55"/>
+  <rect x="562.4" y="114.0" width="313.6" height="254.0" fill="url(#hatch-weekly)" opacity="0.35"/>
+  <rect x="876.0" y="114.0" width="78.4" height="254.0" fill="#EFF6FF" opacity="0.75"/>
+  <rect x="92.0" y="355.3" width="980.0" height="12.7" fill="#FDE68A" opacity="0.35"/>
+  <line x1="92.0" y1="368.0" x2="1072.0" y2="368.0" stroke="#CBD5E1" stroke-width="1.20"/>
+  <text x="82.0" y="371.8" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">0%</text>
+  <line x1="92.0" y1="317.2" x2="1072.0" y2="317.2" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="321.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">20%</text>
+  <line x1="92.0" y1="266.4" x2="1072.0" y2="266.4" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="270.2" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">40%</text>
+  <line x1="92.0" y1="215.6" x2="1072.0" y2="215.6" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="219.4" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">60%</text>
+  <line x1="92.0" y1="164.8" x2="1072.0" y2="164.8" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="168.6" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">80%</text>
+  <line x1="92.0" y1="114.0" x2="1072.0" y2="114.0" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="117.8" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="10.2" font-weight="500" fill="#64748B" text-anchor="end">100%</text>
+  <text x="34.0" y="241.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.0" font-weight="600" fill="#334155" text-anchor="middle" transform="rotate(-90 34 241.0)">Remaining Quota (%)</text>
+  <line x1="92.0" y1="355.3" x2="1072.0" y2="355.3" stroke="#D97706" stroke-width="1.30" stroke-dasharray="4,3"/>
+  <text x="1068.0" y="351.3" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="600" fill="#D97706" text-anchor="end">5% Arming Threshold</text>
+  <line x1="268.4" y1="114.0" x2="268.4" y2="368.0" stroke="#D97706" stroke-width="1.00" stroke-dasharray="3,3" opacity="0.70"/>
+  <line x1="268.4" y1="442.0" x2="268.4" y2="580.0" stroke="#D97706" stroke-width="1.00" stroke-dasharray="3,3" opacity="0.70"/>
+  <line x1="366.4" y1="114.0" x2="366.4" y2="368.0" stroke="#0D9488" stroke-width="1.00" stroke-dasharray="3,3" opacity="0.70"/>
+  <line x1="366.4" y1="442.0" x2="366.4" y2="580.0" stroke="#0D9488" stroke-width="1.00" stroke-dasharray="3,3" opacity="0.70"/>
+  <line x1="562.4" y1="114.0" x2="562.4" y2="368.0" stroke="#DC2626" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <line x1="562.4" y1="442.0" x2="562.4" y2="580.0" stroke="#DC2626" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <line x1="758.4" y1="114.0" x2="758.4" y2="368.0" stroke="#2563EB" stroke-width="1.00" stroke-dasharray="2,3" opacity="0.70"/>
+  <line x1="758.4" y1="442.0" x2="758.4" y2="580.0" stroke="#2563EB" stroke-width="1.00" stroke-dasharray="2,3" opacity="0.70"/>
+  <line x1="876.0" y1="114.0" x2="876.0" y2="368.0" stroke="#2563EB" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <line x1="876.0" y1="442.0" x2="876.0" y2="580.0" stroke="#2563EB" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <line x1="954.4" y1="114.0" x2="954.4" y2="368.0" stroke="#0D9488" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <line x1="954.4" y1="442.0" x2="954.4" y2="580.0" stroke="#0D9488" stroke-width="1.00" stroke-dasharray="4,3" opacity="0.70"/>
+  <path d="M 92.0 368.0 L 92.0 246.1 L 170.4 276.6 L 229.2 355.3 L 268.4 365.5 L 362.5 365.5 L 366.4 306.9 L 444.8 332.4 L 523.2 357.8 L 562.4 368.0 L 950.5 368.0 L 954.4 114.0 L 1013.2 136.9 L 1072.0 159.7 L 1072.0 368.0 Z" fill="url(#eff-fill)"/>
+  <polyline points="92.0,114.0 170.4,235.9 229.2,355.3 268.4,365.5 362.5,365.5 366.4,114.0 444.8,159.7 523.2,195.3 560.4,210.5" fill="none" stroke="#2563EB" stroke-width="2.10" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3"/>
+  <line x1="562.4" y1="210.5" x2="562.4" y2="364.2" stroke="#2563EB" stroke-width="1.40" stroke-dasharray="2,3" opacity="0.60"/>
+  <line x1="562.4" y1="364.2" x2="950.5" y2="364.2" stroke="#2563EB" stroke-width="1.60" stroke-dasharray="2,4" opacity="0.55"/>
+  <polyline points="954.4,114.0 1013.2,136.9 1072.0,159.7" fill="none" stroke="#2563EB" stroke-width="2.10" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,3"/>
+  <polyline points="92.0,246.1 170.4,276.6 229.2,304.5 268.4,306.9 366.4,306.9 444.8,332.4 523.2,357.8 562.4,368.0 950.5,368.0 954.4,114.0 1013.2,119.1 1072.0,124.2" fill="none" stroke="#7C3AED" stroke-width="2.20" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3,3"/>
+  <polyline points="92.0,246.1 170.4,276.6 229.2,355.3 268.4,365.5 362.5,365.5 366.4,306.9 444.8,332.4 523.2,357.8 562.4,368.0 950.5,368.0 954.4,114.0 1013.2,136.9 1072.0,159.7" fill="none" stroke="#0D9488" stroke-width="3.00" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="268.4" cy="365.5" r="4.8" fill="#FFFFFF" stroke="#D97706" stroke-width="2.50"/>
+  <circle cx="366.4" cy="306.9" r="4.8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.50"/>
+  <circle cx="562.4" cy="368.0" r="4.8" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.50"/>
+  <circle cx="954.4" cy="114.0" r="4.8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.50"/>
+  <line x1="268.4" y1="359.5" x2="268.4" y2="183.2" stroke="#D97706" stroke-width="1.10"/>
+  <rect x="182.2" y="129.2" width="178.0" height="54.0" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.10" rx="6.0"/>
+  <rect x="182.2" y="129.2" width="4.0" height="54.0" fill="#D97706" rx="2.0"/>
+  <text x="193.2" y="145.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#D97706" text-anchor="start">5h Exhausted (0.98% &lt;= 5%)</text>
+  <text x="193.2" y="159.9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#0F172A" text-anchor="start">Arms WAITING_FOR_REFILL</text>
+  <text x="193.2" y="174.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="400" fill="#64748B" text-anchor="start">Idle chats filtered out</text>
+  <line x1="370.4" y1="302.9" x2="405.1" y2="231.0" stroke="#0D9488" stroke-width="1.10"/>
+  <rect x="381.1" y="175.0" width="192.0" height="56.0" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.10" rx="6.0"/>
+  <rect x="381.1" y="175.0" width="4.0" height="56.0" fill="#0D9488" rx="2.0"/>
+  <text x="392.1" y="191.4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#0D9488" text-anchor="start">Partial Refill: 0.98% -&gt; 24.04%</text>
+  <text x="392.1" y="206.7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="500" fill="#334155" text-anchor="start">5h=100% capped by 7d tail</text>
+  <text x="392.1" y="222.1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#0F172A" text-anchor="start">+23.06pp &gt;= +10pp -&gt; Resume!</text>
+  <line x1="565.4" y1="362.0" x2="614.9" y2="201.4" stroke="#DC2626" stroke-width="1.10"/>
+  <rect x="586.9" y="139.4" width="244.0" height="62.0" fill="#FFFFFF" stroke="#FECACA" stroke-width="1.10" rx="6.0"/>
+  <rect x="586.9" y="139.4" width="4.0" height="62.0" fill="#DC2626" rx="2.0"/>
+  <text x="597.9" y="157.2" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#DC2626" text-anchor="start">WEEKLY_LIMIT (7d &lt;= 0.1%, 5h Paused)</text>
+  <text x="597.9" y="174.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="500" fill="#334155" text-anchor="start">Proto3 omitted float normalized -&gt; 0.0%</text>
+  <text x="597.9" y="191.9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#0F172A" text-anchor="start">Backoff: 60s -&gt; 30m (early renewal watch)</text>
+  <rect x="773.1" y="248.6" width="172.0" height="46.0" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.10" rx="6.0"/>
+  <rect x="773.1" y="248.6" width="4.0" height="46.0" fill="#2563EB" rx="2.0"/>
+  <text x="784.1" y="266.9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#2563EB" text-anchor="start">T-60m Fast-Reversion</text>
+  <text x="784.1" y="284.9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="500" fill="#334155" text-anchor="start">Reverts 30m -&gt; 60s polling</text>
+  <line x1="876.0" y1="294.6" x2="876.0" y2="342.6" stroke="#2563EB" stroke-width="1.20" marker-end="url(#arrow-blue)"/>
+  <line x1="958.4" y1="124.2" x2="986.2" y2="210.5" stroke="#0D9488" stroke-width="1.10"/>
+  <rect x="966.2" y="210.5" width="104.0" height="46.0" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.10" rx="6.0"/>
+  <rect x="966.2" y="210.5" width="4.0" height="46.0" fill="#0D9488" rx="2.0"/>
+  <text x="977.2" y="228.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#0D9488" text-anchor="start">Weekly Reset</text>
+  <text x="977.2" y="246.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="600" fill="#0F172A" text-anchor="start">100% -&gt; Resume</text>
+  <rect x="612.3" y="324.8" width="204.0" height="20.0" fill="#FFFFFF" stroke="#FECACA" stroke-width="1.00" rx="10.0"/>
+  <text x="714.3" y="338.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.0" font-weight="600" fill="#DC2626" text-anchor="middle">// Multi-day weekly wait (D2 - D6) //</text>
+  <text x="92.0" y="424.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.0" font-weight="700" fill="#0F172A" text-anchor="start">B. Adaptive Polling Interval Cadence (Piecewise Scale: 0.5s Focus -&gt; 60s Standard -&gt; 30m Weekly Backoff)</text>
+  <rect x="562.4" y="442.0" width="313.6" height="138.0" fill="#FEF2F2" opacity="0.45"/>
+  <rect x="876.0" y="442.0" width="78.4" height="138.0" fill="#EFF6FF" opacity="0.65"/>
+  <line x1="92.0" y1="460.0" x2="1072.0" y2="460.0" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="463.8" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#334155" text-anchor="end">30m (1800s)</text>
+  <line x1="92.0" y1="514.0" x2="1072.0" y2="514.0" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="517.8" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#334155" text-anchor="end">60s (1m)</text>
+  <line x1="92.0" y1="566.0" x2="1072.0" y2="566.0" stroke="#E2E8F0" stroke-width="1.00"/>
+  <text x="82.0" y="569.8" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#334155" text-anchor="end">0.5s Focus</text>
+  <line x1="92.0" y1="580.0" x2="1072.0" y2="580.0" stroke="#CBD5E1" stroke-width="1.20"/>
+  <text x="26.0" y="511.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#334155" text-anchor="middle" transform="rotate(-90 26 511.0)">Poll Interval</text>
+  <rect x="92.0" y="514.0" width="470.4" height="66.0" fill="#2563EB" opacity="0.09"/>
+  <rect x="562.4" y="460.0" width="313.6" height="120.0" fill="#DC2626" opacity="0.08"/>
+  <rect x="876.0" y="514.0" width="196.0" height="66.0" fill="#0D9488" opacity="0.11"/>
+  <polyline points="92.0,514.0 562.4,514.0 562.4,460.0 753.5,460.0 758.4,566.0 763.3,460.0 876.0,460.0 876.0,514.0 1072.0,514.0" fill="none" stroke="#0F172A" stroke-width="2.60" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="758.4" cy="566.0" r="4.8" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.50"/>
+  <rect x="574.2" y="526.0" width="174.0" height="44.0" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.10" rx="6.0"/>
+  <rect x="574.2" y="526.0" width="4.0" height="44.0" fill="#2563EB" rx="2.0"/>
+  <text x="585.2" y="543.6" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#2563EB" text-anchor="start">Focus Spike (500ms)</text>
+  <text x="585.2" y="560.6" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" font-weight="500" fill="#334155" text-anchor="start">Bypasses 30m throttle</text>
+  <line x1="748.2" y1="566.0" x2="752.4" y2="566.0" stroke="#2563EB" stroke-width="1.20" marker-end="url(#arrow-blue)"/>
+  <text x="327.2" y="504.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.0" font-weight="600" fill="#2563EB" text-anchor="middle">Standard 60s Poll (QuotaSummary: 5m healthy / 60s &lt; 50%)</text>
+  <text x="719.2" y="452.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.0" font-weight="700" fill="#DC2626" text-anchor="middle">Adaptive Weekly Backoff: 30m (weeklyCheckIntervalMinutes)</text>
+  <rect x="912.0" y="489.0" width="124.0" height="19.0" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.00" rx="9.5"/>
+  <text x="974.0" y="501.8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" font-weight="600" fill="#0D9488" text-anchor="middle">T-60m -&gt; 60s Poll</text>
+  <line x1="92.0" y1="580.0" x2="92.0" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="92.0" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D1 09:00</text>
+  <text x="92.0" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">Start</text>
+  <line x1="268.4" y1="580.0" x2="268.4" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="268.4" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D1 13:00</text>
+  <text x="268.4" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">5h &lt;= 5%</text>
+  <line x1="366.4" y1="580.0" x2="366.4" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="366.4" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D1 14:00</text>
+  <text x="366.4" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">5h Refill</text>
+  <line x1="562.4" y1="580.0" x2="562.4" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="562.4" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D1 18:00</text>
+  <text x="562.4" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">7d = 0%</text>
+  <line x1="758.4" y1="580.0" x2="758.4" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="758.4" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D3 11:00</text>
+  <text x="758.4" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">Focus</text>
+  <line x1="876.0" y1="580.0" x2="876.0" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="876.0" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D6 23:00</text>
+  <text x="876.0" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">T-60m</text>
+  <line x1="954.4" y1="580.0" x2="954.4" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="954.4" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D7 00:00</text>
+  <text x="954.4" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">7d Reset</text>
+  <line x1="1072.0" y1="580.0" x2="1072.0" y2="585.0" stroke="#64748B" stroke-width="1.20"/>
+  <text x="1072.0" y="598.0" font-family="'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="9.8" font-weight="600" fill="#0F172A" text-anchor="middle">D7 02:00</text>
+  <text x="1072.0" y="610.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="500" fill="#64748B" text-anchor="middle">Active</text>
+  <text x="36.0" y="636.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.4" font-weight="400" fill="#64748B" text-anchor="start">Verified against v0.9.0: src/auto-resumer.ts (isWeeklyCapThrottled, processTick), src/core/hub-resumer-engine.ts (EXHAUSTED=5%, JUMP=+10pp, WEEKLY&lt;=0.1%), src/extension.ts (500ms focus).</text>
+</svg>

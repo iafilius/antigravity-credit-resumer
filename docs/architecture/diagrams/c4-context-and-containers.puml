@@ -1,0 +1,143 @@
+@startuml
+title C4 Context & Containers: Antigravity Credit Auto-Resumer (Dual-Host Local-First Platform)
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam nodesep 26
+skinparam ranksep 34
+skinparam padding 8
+skinparam wrapWidth 230
+skinparam BackgroundColor #FFFFFF
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+skinparam PackageTitleAlignment left
+hide stereotype
+
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+}
+
+skinparam rectangle<<person>> {
+  BackgroundColor #0F172A
+  BorderColor #1E293B
+  FontColor #F8FAFC
+}
+
+skinparam rectangle<<host>> {
+  BackgroundColor #EFF6FF
+  BorderColor #0284C7
+  FontColor #0C4A6E
+}
+
+skinparam rectangle<<core>> {
+  BackgroundColor #F0FDFA
+  BorderColor #0F766E
+  FontColor #134E4A
+}
+
+skinparam rectangle<<safety>> {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #78350F
+}
+
+skinparam rectangle<<external>> {
+  BackgroundColor #F1F5F9
+  BorderColor #64748B
+  FontColor #334155
+}
+
+skinparam database<<external>> {
+  BackgroundColor #F1F5F9
+  BorderColor #64748B
+  FontColor #334155
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+top to bottom direction
+
+rectangle "**Developer / AI Power User**\n[Person]\nRuns long-horizon coding agents\nacross Antigravity IDE & App" <<person>> as dev
+
+package "Antigravity Credit Auto-Resumer [Software System - 100% Local Workstation]" {
+
+  package "Host Adapters" {
+    rectangle "**Antigravity IDE Extension**\n[Container: VS Code .vsix]\nsrc/extension.ts + auto-resumer.ts\nStatus bar, auto & stick modes" <<host>> as ide_ext
+
+    package "Antigravity App Native Plugin [plugin/ + src/plugin/]" {
+      rectangle "**Sidebar & Aux-Pane Web UI**\n[Container: Embedded SPA]\ndashboard-html.ts, ui_config.views\n/preload.js + /?view=sidebar (ADR-009)" <<host>> as app_ui
+
+      rectangle "**Persistent Sidecar Daemon**\n[Container: Node.js Sidecar]\nsidecar-main.ts (restart: always)\n127.0.0.1:ANTIGRAVITY_SIDECAR_WEB_PORT\nX-Sidecar-Token auth on POST" <<host>> as app_sidecar
+
+      rectangle "**CLI & /credit-resumer Skill**\n[Container: Zero-IPC CLI + Skill]\ncli.ts (agy-resumer status ~--json)\nplugin/skills/credit-resumer/SKILL.md" <<host>> as app_cli
+    }
+  }
+
+  package "Shared Pure-Node Core [Container: src/core/]" {
+    rectangle "**Process Detector & Credit Monitor**\n[Module: process-detector.ts, credit-monitor.ts]\nEnv / hub_*.json / OS discovery\n5h + Weekly dual-pool & drift guard" <<core>> as core_mon
+
+    rectangle "**Hub Resumer Engine & Safety Fuse**\n[Safety Gate: hub-resumer-engine.ts]\n9-state FSM, stagger dispatch,\noverflowPolicy (halt / cap)" <<safety>> as core_fsm
+
+    rectangle "**Claim Ledger & State Store**\n[Safety Gate: claim-ledger.ts, state-store.ts]\nAtomic 0600 O_CREAT / O_EXCL locks\nAtomic tmp+rename state/config" <<safety>> as core_claim
+
+    rectangle "**Transcript Resolver**\n[Module: transcript-resolver.ts]\n256 KB tail scan for active\nmodelId & Gemini vs. 3P pool" <<core>> as core_tr
+  }
+}
+
+package "External Local Runtime & Filesystem [127.0.0.1 Loopback Only - Zero Cloud Egress]" {
+  rectangle "**Antigravity IDE Language Server**\n[External Local Process]\n~--app_data_dir=antigravity-ide\nConnect-RPC + X-Codeium-Csrf-Token" <<external>> as ls_ide
+
+  rectangle "**Antigravity.app Global Hub Server**\n[External Local Process]\n~--app_data_dir=antigravity ~--subclient_type=hub\nConnect-RPC + Sidecar Supervisor" <<external>> as ls_app
+
+  database "**Local ~~/.gemini/ State, Claims & Brain**\n[External Local Filesystem]\nantigravity-credit-resumer/{state,config,claims/*.lock}\nantigravity/{daemon/hub_*.json,brain/*/transcript.jsonl}" <<external>> as fs_local
+}
+
+' Developer interactions
+dev -down-> ide_ext : "Configures stick/auto\n& views status bar"
+dev -down-> app_ui : "Monitors quotas, tunes\nfuse & acks alerts"
+dev -down-> app_cli : "Runs agy-resumer\nor /credit-resumer"
+
+' App Plugin internal wiring (sidecar sits cleanly between UI and CLI)
+app_ui -right-> app_sidecar : "GET /api/state, /preload.js\nPOST /api/config (X-Sidecar-Token)"
+app_cli -left-> app_sidecar : "Skill config updates\n(127.0.0.1 HTTP)"
+
+' Host adapters -> Shared Core
+ide_ext -down-> core_mon : "Polls LS quota"
+ide_ext -down-> core_claim : "Acquires 0600 claim"
+app_sidecar -down-> core_mon : "Polls Hub quota"
+app_sidecar -down-> core_fsm : "Runs processTick()"
+app_cli -down-> core_claim : "Reads state.json\n(zero-IPC)"
+
+' Shared Core internal flows
+core_mon -right-> core_fsm : "UserCreditsStatus"
+core_tr -left-> core_fsm : "modelId + pool"
+core_fsm -down-> core_claim : "Acquire claim &\nwrite snapshot"
+
+' Shared Core & Hosts -> External Local Boundaries
+core_mon -down-> ls_ide : "127.0.0.1 Connect-RPC\n(X-Codeium-Csrf-Token)"
+core_mon -down-> ls_app : "127.0.0.1 Connect-RPC\n(X-Codeium-Csrf-Token)"
+ide_ext -down-> ls_ide : "SendUserCascadeMessage"
+app_sidecar -down-> ls_app : "GetAllCascadeTrajectories &\nSendUserCascadeMessage"
+
+core_claim -down-> fs_local : "Atomic 0600 locks &\ntmp+rename JSON"
+core_tr -down-> fs_local : "Read-only 256 KB tail\ntranscript.jsonl"
+core_mon -down-> fs_local : "Read-only\ndaemon/hub_*.json"
+
+legend right
+  |= Color / Boundary |= Semantic Meaning |
+  | <#0F172A><color:#F8FAFC>**Dark Navy**</color> | Person (Developer / AI Power User) |
+  | <#EFF6FF><color:#0C4A6E>**Blue**</color> | Host Adapter Containers (IDE .vsix & App Native Plugin) |
+  | <#F0FDFA><color:#134E4A>**Teal**</color> | Shared Pure-Node Core Modules (src/core/) |
+  | <#FFFBEB><color:#78350F>**Amber**</color> | Safety Gates (Overflow Fuse, Stagger, Atomic 0600 Claim Locks) |
+  | <#F1F5F9><color:#334155>**Muted Grey**</color> | External Local Host Processes & ~~/.gemini/ Filesystem |
+endlegend
+@enduml

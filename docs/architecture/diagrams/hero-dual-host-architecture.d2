@@ -1,0 +1,211 @@
+direction: down
+
+title: "Antigravity Credit Auto-Resumer v0.9.0 — Dual-Host Solution Architecture" {
+  near: top-center
+  shape: text
+  style: {
+    font-size: 24
+    bold: true
+    font-color: "#0F172A"
+  }
+}
+
+classes: {
+  ide_box: {
+    shape: rectangle
+    style: {
+      fill: "#EFF6FF"
+      stroke: "#2563EB"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#1E3A8A"
+      bold: true
+    }
+  }
+  app_box: {
+    shape: rectangle
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#059669"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#065F46"
+      bold: true
+    }
+  }
+  core_box: {
+    shape: rectangle
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#7C3AED"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#4C1D95"
+      bold: true
+    }
+  }
+  infra_box: {
+    shape: rectangle
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#92400E"
+      bold: true
+    }
+  }
+  sec_badge: {
+    shape: rectangle
+    style: {
+      fill: "#FEF2F2"
+      stroke: "#DC2626"
+      stroke-width: 2
+      stroke-dash: 4
+      border-radius: 10
+      font-color: "#991B1B"
+      bold: true
+    }
+  }
+}
+
+hosts: "1. Presentation & Dual-Host Adapter Tier" {
+  direction: right
+  style: {
+    fill: "#F8FAFC"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#334155"
+    bold: true
+  }
+
+  ide_host: "Antigravity IDE Host (.vsix Extension)" {
+    direction: down
+    style: {
+      fill: "#F0F7FF"
+      stroke: "#93C5FD"
+      border-radius: 10
+      font-color: "#1E40AF"
+      bold: true
+    }
+
+    ext_adapter: "IDE Extension Adapter\nsrc/extension.ts + src/auto-resumer.ts\nWorkspace-scoped AutoResumer FSM" {
+      class: ide_box
+    }
+    ide_ui: "Status Bar HUD & Controls\nDual-Window Tooltip, stick/auto Switcher,\nDisk Version Reload Guard" {
+      class: ide_box
+    }
+    ext_adapter <-> ide_ui: "UI state & commands"
+  }
+
+  app_host: "Antigravity App Host (Native Plugin v0.9.0)" {
+    direction: down
+    style: {
+      fill: "#F0FDF4"
+      stroke: "#86EFAC"
+      border-radius: 10
+      font-color: "#166534"
+      bold: true
+    }
+
+    sidecar: "Background Node Sidecar\nsrc/plugin/sidecar-main.ts\nHubResumerEngine + macOS osascript alerts" {
+      class: app_box
+    }
+    dashboard: "Embedded Web Dashboard\nhttp://127.0.0.1:<port>\n/api/state | /api/config | /api/alerts/ack" {
+      class: app_box
+    }
+    cli_skill: "Companion CLI & Agent Skill\nagy-resumer status [--json]\nplugin/skills/credit-resumer/SKILL.md" {
+      class: app_box
+    }
+    sidecar <-> dashboard: "Loopback HTTP"
+    sidecar <- cli_skill: "Reads state.json"
+  }
+}
+
+core: "2. Shared Pure-Node Core Engine (src/core/ — Zero vscode Dependencies)" {
+  grid-columns: 3
+  grid-gap: 20
+  style: {
+    fill: "#FAF5FF"
+    stroke: "#C4B5FD"
+    border-radius: 12
+    font-color: "#4C1D95"
+    bold: true
+  }
+
+  proc_detector: "process-detector.ts\nHost Isolation (--app_data_dir),\nhub_*.json + ps/lsof + Connect-RPC" {
+    class: core_box
+  }
+  credit_mon: "credit-monitor.ts\nDual-Window (5h + Weekly) Parser,\nProto3 0.0 Norm & Schema Drift Guard" {
+    class: core_box
+  }
+  hub_engine: "hub-resumer-engine.ts\nDual-Pool (gemini / 3p), Eligibility Fence,\nOverflow Fuse, 5s Stagger & 429 Breaker" {
+    class: core_box
+  }
+  transcript: "transcript-resolver.ts\nRoot Conversation Model -> Pool\nInference from Local Transcripts" {
+    class: core_box
+  }
+  claim_mod: "claim-ledger.ts\nAtomic O_EXCL (0600) Dedup Locks\n120s Window Key & 24h TTL Cleanup" {
+    class: core_box
+  }
+  state_mod: "state-store.ts\nAtomic tmp+rename Persistence\n& Schema-Clamped ResumerConfig" {
+    class: core_box
+  }
+}
+
+local_boundary: "3. Local Loopback & Filesystem Boundary (Zero Cloud Egress)" {
+  grid-columns: 3
+  grid-gap: 20
+  style: {
+    fill: "#FFFBEB"
+    stroke: "#FCD34D"
+    border-radius: 12
+    font-color: "#92400E"
+    bold: true
+  }
+
+  loopback_rpc: "Local Loopback Connect-RPC (127.0.0.1)\nHTTPS/HTTP + X-Codeium-Csrf-Token\nGetUserStatus | RetrieveUserQuotaSummary\nGetAllCascadeTrajectories | SendUserCascadeMessage" {
+    class: infra_box
+  }
+
+  hub_daemon: "Antigravity Daemon Discovery\n~/.gemini/antigravity/daemon/hub_*.json\n(PID, httpPort, httpsPort, csrfToken)" {
+    class: infra_box
+  }
+
+  local_state: "Local State & Atomic Claims Store\n~/.gemini/antigravity-credit-resumer/\nstate.json | config.json | claims/*.lock | logs/" {
+    class: infra_box
+  }
+}
+
+security_bar: "SECURITY PERIMETER: ZERO CLOUD EGRESS\n100% Local Loopback (127.0.0.1) & Local Filesystem (~/.gemini/).\nNo external URLs, no telemetry, no persisted credentials." {
+  class: sec_badge
+}
+
+hosts.ide_host -> core: "IDE LS discovery, quota polling\n& cross-host O_EXCL claims" {
+  style: {
+    stroke: "#2563EB"
+    stroke-width: 2
+  }
+}
+
+hosts.app_host -> core: "Hub discovery, dual-pool engine,\ntranscripts, claims & state.json" {
+  style: {
+    stroke: "#059669"
+    stroke-width: 2
+  }
+}
+
+core -> local_boundary: "Loopback Connect-RPC (127.0.0.1), hub_*.json discovery,\natomic state.json rename & O_CREAT | O_EXCL 0600 locks" {
+  style: {
+    stroke: "#7C3AED"
+    stroke-width: 2
+  }
+}
+
+local_boundary -> security_bar: "Enforced local-only trust boundary" {
+  style: {
+    stroke: "#DC2626"
+    stroke-dash: 4
+  }
+}

@@ -2,7 +2,7 @@
   "name": "antigravity-credit-resumer",
   "displayName": "Antigravity Credit Auto-Resumer",
   "description": "Automatically resumes Antigravity AI Cascades when credits refill and manages model switching settings.",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "publisher": "arjan",
   "engines": {
     "vscode": "^1.68.0"
@@ -18,6 +18,9 @@
     "url": "https://github.com/iafilius/antigravity-credit-resumer.git"
   },
   "main": "./dist/extension.js",
+  "bin": {
+    "agy-resumer": "./dist/plugin/cli.js"
+  },
   "contributes": {
     "configuration": {
       "title": "Antigravity Credit Resumer",
@@ -40,6 +43,12 @@
           "type": "integer",
           "default": 60,
           "description": "Frequency (in seconds) to check credit status."
+        },
+        "antigravityCreditResumer.weeklyCheckIntervalMinutes": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 1,
+          "description": "Adaptive polling frequency (in minutes) to check for early quota renewals while blocked by a multi-day weekly quota cap (default: 30)."
         },
         "antigravityCreditResumer.debugLogging": {
           "type": "boolean",

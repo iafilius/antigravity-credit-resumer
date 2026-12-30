@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/iafilius/antigravity-credit-resumer/schemas/sidecar.schema.json",
+  "title": "AntigravitySidecarManifest",
+  "description": "Native Antigravity App Plugin sidecar manifest contract (plugin/sidecars/resumer/sidecar.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "args",
+    "restart_policy",
+    "display_name",
+    "description",
+    "has_web_ui",
+    "ui_config"
+  ],
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "args": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "restart_policy": {
+      "type": "string",
+      "enum": ["always", "on_failure", "never"]
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "has_web_ui": {
+      "type": "boolean"
+    },
+    "ui_config": {
+      "$ref": "#/$defs/SidecarUIConfig"
+    }
+  },
+  "$defs": {
+    "SidecarUIView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entrypoint", "path", "title"],
+      "properties": {
+        "entrypoint": {
+          "type": "string",
+          "enum": [
+            "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+            "SIDECAR_UI_ENTRYPOINT_SIDEBAR",
+            "SIDECAR_UI_ENTRYPOINT_FULL_PANE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "show_in_toolbar": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SidecarUIConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_name", "views"],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "views": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/SidecarUIView" }
+        }
+      }
+    }
+  }
+}

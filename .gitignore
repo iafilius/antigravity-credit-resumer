@@ -2,7 +2,7 @@
 node_modules/
 
 # Build outputs
-dist/
+/dist/
 out/
 *.vsix
 
@@ -20,5 +20,9 @@ publish/
 
 # VS Code test runner
 .vscode-test/
+
+# Python bytecode caches
+**/__pycache__/
+*.py[cod]
 
 

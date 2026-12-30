@@ -1,0 +1,106 @@
+@startuml
+!include <archimate/Archimate>
+
+title ArchiMate 3.2 - View 02: Dual-Host Layered Overview (v0.9.0)
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 24
+skinparam ranksep 34
+skinparam padding 6
+skinparam wrapWidth 200
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+
+top to bottom direction
+
+Grouping(grp_business, "Business Layer") {
+  Business_Role(bus_dev, "Developer")
+  Business_Service(bus_srv, "Unattended Agent\nExecution Service")
+  Business_Process(bus_rec, "Quota Recovery\nProcess")
+  Business_Process(bus_gov, "Multi-Chat Safety\nGovernance Process")
+}
+
+Grouping(grp_application, "Application Layer (v0.9.0 Dual-Host Architecture)") {
+  Application_Component(app_ide, "Antigravity IDE Extension\n(.vsix: extension.ts,\nauto-resumer.ts)")
+  Application_Component(app_sidecar, "Antigravity App Plugin\nSidecar (sidecar-main.ts,\nui_config.views AUX_PANE+SIDEBAR)")
+  Application_Component(app_dash, "Local Web Dashboard UI\n(dashboard-html.ts, /preload.js,\n/?view=sidebar, ADR-009)")
+  Application_Component(app_cli, "agy-resumer\nRead-Only CLI\n(cli.ts)")
+  Application_Component(app_skill, "/credit-resumer\nAgent Skill\n(SKILL.md)")
+
+  Application_Interface(ifc_http, "Sidecar Loopback HTTP\n127.0.0.1:ANTIGRAVITY_SIDECAR_WEB_PORT\n/preload.js, /api/state, X-Sidecar-Token")
+  Application_Interface(ifc_rpc, "Local Connect-RPC\nLanguageServerService\n(X-Codeium-Csrf-Token)")
+
+  Grouping(grp_core, "Shared Pure-Node Core (src/core/)") {
+    Application_Component(core_pd, "Process Detector")
+    Application_Component(core_cm, "Credit Monitor")
+    Application_Component(core_tr, "Transcript Resolver")
+    Application_Component(core_he, "Hub Resumer Engine")
+    Application_Component(core_cl, "Claim Ledger")
+    Application_Component(core_ss, "State Store")
+  }
+}
+
+Grouping(grp_tech, "Technology Layer (Local Workstation Only - Zero Cloud Egress)") {
+  Technology_Device(tec_ws, "Developer Workstation\n(macOS / Linux / Windows)")
+  Technology_SystemSoftware(tec_ide_hub, "Antigravity IDE\nPer-Workspace agy --hub\n(--app_data_dir=antigravity-ide)")
+  Technology_SystemSoftware(tec_app_hub, "Antigravity.app Global Hub\n(~--app_data_dir=antigravity\n~--subclient_type=hub, ADR-009)")
+  Technology_CommunicationNetwork(tec_net, "Loopback 127.0.0.1\nNetwork")
+  Technology_Artifact(tec_state, "~/.gemini/antigravity-credit-resumer/\nstate.json, config.json,\nclaims/*.lock (0600)")
+  Technology_Artifact(tec_logs, "<workspace>/.logs/\nIDE Activity & Debug Logs")
+}
+
+' Business relationships
+Rel_Serving_Left(bus_srv, bus_dev)
+Rel_Realization_Left(bus_rec, bus_srv)
+Rel_Assignment_Right(bus_dev, bus_gov)
+Rel_Triggering_Left(bus_gov, bus_rec, "policy & ack")
+
+' Application -> Business
+Rel_Serving_Up(app_ide, bus_rec)
+Rel_Serving_Up(app_sidecar, bus_rec)
+Rel_Serving_Up(app_dash, bus_gov)
+Rel_Serving_Up(app_skill, bus_gov)
+Rel_Serving_Up(app_cli, bus_dev)
+
+' App surface -> Interfaces & Core
+Rel_Composition_Down(app_sidecar, ifc_http)
+Rel_Serving_Up(ifc_http, app_dash)
+Rel_Serving_Up(ifc_http, app_skill)
+
+Rel_Serving_Up(core_pd, app_ide)
+Rel_Serving_Up(core_cm, app_ide)
+Rel_Serving_Up(core_cl, app_ide)
+Rel_Serving_Up(core_he, app_sidecar)
+Rel_Serving_Up(core_tr, app_sidecar)
+Rel_Serving_Up(core_ss, app_cli, "read state.json")
+
+Rel_Serving_Up(ifc_rpc, core_cm)
+Rel_Serving_Up(ifc_rpc, app_ide)
+Rel_Serving_Up(ifc_rpc, app_sidecar)
+
+' Technology -> Application
+Rel_Composition_Down(tec_ws, tec_ide_hub)
+Rel_Composition_Down(tec_ws, tec_app_hub)
+Rel_Composition_Down(tec_ws, tec_net)
+Rel_Composition_Down(tec_ws, tec_state)
+Rel_Composition_Down(tec_ws, tec_logs)
+
+Rel_Realization_Up(tec_ide_hub, ifc_rpc)
+Rel_Realization_Up(tec_app_hub, ifc_rpc)
+Rel_Serving_Up(tec_net, ifc_rpc)
+Rel_Serving_Up(tec_net, ifc_http)
+Rel_Serving_Up(tec_state, core_ss)
+Rel_Serving_Up(tec_state, core_cl)
+Rel_Serving_Up(tec_logs, app_ide)
+
+legend right
+  |= ArchiMate 3.2 Layered Viewpoint |
+  | Business -> Application -> Technology |
+  | IDE Extension & App Sidecar share src/core/ |
+  | Native Sidecar UI: ui_config.views + /preload.js (ADR-009) |
+endlegend
+@enduml

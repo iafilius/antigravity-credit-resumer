@@ -1,0 +1,89 @@
+@startuml
+!include <archimate/Archimate>
+
+title ArchiMate 3.2 - View 03: Application Cooperation & Runtime Data Flows (v0.9.0)
+
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 26
+skinparam ranksep 34
+skinparam padding 6
+skinparam wrapWidth 210
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 10
+
+top to bottom direction
+
+Grouping(grp_hosts, "Host Adapters & User Surfaces") {
+  Application_Component(ide_ext, "IDE Extension\nextension.ts + auto-resumer.ts\n(supports auto + stick modes)")
+  Application_Component(sidecar, "App Plugin Sidecar\nsidecar-main.ts + sidecar.json\n(ui_config.views: AUX_PANE + SIDEBAR)")
+  Application_Interface(http_api, "Sidecar HTTP API (ADR-009)\n127.0.0.1:ANTIGRAVITY_SIDECAR_WEB_PORT\nGET /, /?view=sidebar, /preload.js, /api/state\nPOST /api/config, /api/alerts/ack (X-Sidecar-Token)")
+  Application_Component(dash_ui, "Dashboard SPA\ndashboard-html.ts\n(AUX_PANE + SIDEBAR, /preload.js)")
+  Application_Component(cli_bin, "agy-resumer CLI\ncli.ts (status [--json])")
+  Application_Component(skill_md, "/credit-resumer Skill\nSKILL.md")
+}
+
+Grouping(grp_core, "Shared Pure-Node Core (src/core/)") {
+  Application_Component(pd, "process-detector.ts\nEnv / hub_*.json / OS Probe")
+  Application_Component(cm, "credit-monitor.ts\nGetUserStatus + GetQuotaSummary\n+ Schema Drift Guard")
+  Application_Component(tr, "transcript-resolver.ts\n256 KB Tail Scan\n(PLANNER_RESPONSE.model)")
+  Application_Component(he, "hub-resumer-engine.ts\n9-State FSM, Armed Queue,\nStagger & Overflow Fuse")
+  Application_Component(cl, "claim-ledger.ts\ncomputeRefillWindowKey\nO_CREAT|O_EXCL 0600 Lock")
+  Application_Component(ss, "state-store.ts\nAtomic tmp+rename\nConfig Validation")
+}
+
+Grouping(grp_data, "Data Objects & Local RPC Interface") {
+  Application_Interface(rpc_ifc, "Local Connect-RPC\nGetUserStatus / GetQuotaSummary /\nGetAllCascadeTrajectories /\nSendUserCascadeMessage")
+  Application_DataObject(dat_credits, "UserCreditsStatus\n(Gemini + 3P;\n5h + Weekly)")
+  Application_DataObject(dat_transcript, "transcript.jsonl\n(Root Conversation)")
+  Application_DataObject(dat_claim, "claims/*.lock\n(mode 0600, 24h TTL)")
+  Application_DataObject(dat_state, "state.json\n(PluginStateSnapshot)")
+  Application_DataObject(dat_config, "config.json\n(ResumerConfig)")
+}
+
+' Host Adapter wiring
+Rel_Composition_Right(sidecar, http_api)
+Rel_Serving_Up(http_api, dash_ui, "HTML + /preload.js\n+ X-Sidecar-Token")
+Rel_Serving_Up(http_api, skill_md, "status / config")
+
+' Discovery & Polling flow
+Rel_Triggering_Down(ide_ext, pd, "discover LS")
+Rel_Triggering_Down(sidecar, pd, "resolve Hub")
+Rel_Flow_Right(pd, cm, "DetectedProcess\n(port + CSRF)")
+Rel_Serving_Up(rpc_ifc, cm, "POST Connect-RPC")
+Rel_Access_w_Down(cm, dat_credits, "parse buckets")
+
+' Engine decision & transcript resolution
+Rel_Flow_Down(cm, he, "UserCreditsStatus")
+Rel_Triggering_Down(sidecar, he, "processTick()")
+Rel_Triggering_Right(he, tr, "resolve model")
+Rel_Access_r_Down(tr, dat_transcript, "read tail")
+Rel_Flow_Left(tr, he, "modelId + pool")
+
+' Claim deduplication across BOTH hosts
+Rel_Triggering_Down(ide_ext, cl, "acquireClaim")
+Rel_Triggering_Down(he, cl, "acquireClaim")
+Rel_Access_rw_Down(cl, dat_claim, "wx lock")
+
+' Resume dispatch over Connect-RPC
+Rel_Flow_Down(ide_ext, rpc_ifc, "SendUserCascadeMessage")
+Rel_Flow_Down(sidecar, rpc_ifc, "GetAllCascadeTrajectories\n& SendUserCascadeMessage")
+
+' State & Config persistence
+Rel_Flow_Down(he, ss, "PluginStateSnapshot")
+Rel_Triggering_Down(sidecar, ss, "load / save config")
+Rel_Access_rw_Down(ss, dat_state, "atomic rename")
+Rel_Access_rw_Down(ss, dat_config, "atomic rename")
+Rel_Access_r_Down(cli_bin, dat_state, "read-only\n+ stale check")
+
+legend right
+  |= ArchiMate 3.2 Application Cooperation |
+  | Hub FSM States: INITIALIZING, MONITORING, LOW_QUOTA, |
+  | WAITING_FOR_REFILL, WEEKLY_LIMIT, DISPATCHING_BATCH, |
+  | OVERFLOW_HALTED, API_DARK, SCHEMA_DRIFT |
+  | Native Sidecar UI: AUX_PANE + SIDEBAR + X-Sidecar-Token (ADR-009) |
+endlegend
+@enduml

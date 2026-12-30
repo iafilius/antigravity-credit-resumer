@@ -1,0 +1,274 @@
+direction: down
+
+title: "Antigravity App Hub Sidecar State Machine (v0.9.0)" {
+  near: top-center
+  shape: text
+  style: {
+    font-size: 24
+    bold: true
+    font-color: "#0F172A"
+  }
+}
+
+classes: {
+  init: {
+    shape: rectangle
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#475569"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#0F172A"
+      bold: true
+    }
+  }
+  healthy: {
+    shape: rectangle
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#059669"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#065F46"
+      bold: true
+    }
+  }
+  warning: {
+    shape: rectangle
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#92400E"
+      bold: true
+    }
+  }
+  depleted: {
+    shape: rectangle
+    style: {
+      fill: "#FEF2F2"
+      stroke: "#DC2626"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#991B1B"
+      bold: true
+    }
+  }
+  halted: {
+    shape: rectangle
+    style: {
+      fill: "#FEE2E2"
+      stroke: "#991B1B"
+      stroke-width: 3
+      border-radius: 10
+      font-color: "#7F1D1D"
+      bold: true
+    }
+  }
+  dispatch: {
+    shape: rectangle
+    style: {
+      fill: "#EFF6FF"
+      stroke: "#2563EB"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#1E3A8A"
+      bold: true
+    }
+  }
+  gate: {
+    shape: diamond
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#7C3AED"
+      stroke-width: 2
+      font-color: "#4C1D95"
+      bold: true
+    }
+  }
+  fault_dark: {
+    shape: rectangle
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#9A3412"
+      bold: true
+    }
+  }
+  fault_drift: {
+    shape: rectangle
+    style: {
+      fill: "#FDF2F8"
+      stroke: "#BE185D"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#831843"
+      bold: true
+    }
+  }
+}
+
+pool_tracker: "Independent Dual-Pool Quota Tracker" {
+  style: {
+    fill: "#F0FDF4"
+    stroke: "#86EFAC"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#166534"
+    bold: true
+  }
+
+  gemini_pool: "Pool: gemini\nModels: Gemini / Orchestrator\neffective = min(5h, weekly)\nwaitingForRefill | weeklyCapped" {
+    class: healthy
+  }
+
+  third_party_pool: "Pool: 3p (Claude / GPT)\nModels: Sonnet / Opus / GPT\neffective = min(5h, weekly)\nwaitingForRefill | weeklyCapped" {
+    class: healthy
+  }
+}
+
+hub_fsm: "HubResumerEngine Operational State Machine" {
+  style: {
+    fill: "#F8FAFC"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#334155"
+    bold: true
+  }
+
+  INITIALIZING: "INITIALIZING\nResolve Hub via env or\n~/.gemini/antigravity/daemon/hub_*.json\nStart Dashboard HTTP server" {
+    class: init
+  }
+
+  MONITORING: "MONITORING\nBoth pools > 20%\nTrack live root chats;\ndisarm manual resume / NO_TOOL_CALL" {
+    class: healthy
+  }
+
+  LOW_QUOTA: "LOW_QUOTA\nEither pool effective <= 20%\n(not yet exhausted)" {
+    class: warning
+  }
+
+  WAITING_FOR_REFILL: "WAITING_FOR_REFILL\nPool <= 5% (5h depleted)\nArm eligible root chats:\nrecently live OR error <= 15m" {
+    class: depleted
+  }
+
+  WEEKLY_LIMIT: "WEEKLY_LIMIT\nPool weekly <= 0.1% (no 5h wait)\nThrottle poll to 30m;\nrevert to 60s near reset" {
+    class: depleted
+  }
+
+  FUSE_GATE: "Overflow Safety Fuse\ncandidates > maxConcurrentResumes\n(default 10)?" {
+    class: gate
+  }
+
+  OVERFLOW_HALTED: "OVERFLOW_HALTED\noverflowPolicy = 'halt'\n0 messages dispatched;\nOverflowAlert + macOS alert" {
+    class: halted
+  }
+
+  DISPATCHING_BATCH: "DISPATCHING_BATCH\nSort newest-first; stagger 5s;\nre-check idle -> O_EXCL claim\n-> POST SendUserCascadeMessage" {
+    class: dispatch
+  }
+
+  BREAKER_429: "HTTP 429 / RESOURCE_EXHAUSTED\nCircuit Breaker\nAbort remaining batch;\nre-arm failed + pending items" {
+    class: fault_dark
+  }
+
+  INITIALIZING -> MONITORING: "First valid tick (> 20%)"
+  MONITORING -> LOW_QUOTA: "Pool <= 20%"
+  LOW_QUOTA -> MONITORING: "Pools > 20%"
+
+  LOW_QUOTA -> WAITING_FOR_REFILL: "Pool 5h <= 5%"
+  MONITORING -> WAITING_FOR_REFILL: "Sharp drop <= 5%"
+
+  LOW_QUOTA -> WEEKLY_LIMIT: "Weekly <= 0.1%"
+  WAITING_FOR_REFILL -> WEEKLY_LIMIT: "Weekly cap hit\n(no 5h wait)"
+
+  WAITING_FOR_REFILL -> FUSE_GATE: "Refill (5h > 5% / +10% / >= 90%)\n& armed > 0"
+  WEEKLY_LIMIT -> FUSE_GATE: "Weekly reset / renewal\n& armed > 0"
+
+  WAITING_FOR_REFILL -> MONITORING: "Refilled with 0 armed"
+
+  FUSE_GATE -> DISPATCHING_BATCH: "<= max OR policy='cap'\n(top N; log skipped_capped)"
+  FUSE_GATE -> OVERFLOW_HALTED: "> max & policy='halt'\n(default)" {
+    style: {
+      stroke: "#991B1B"
+      stroke-width: 2
+    }
+  }
+
+  OVERFLOW_HALTED -> MONITORING: "POST /api/alerts/ack" {
+    style: {
+      stroke: "#2563EB"
+      stroke-dash: 3
+    }
+  }
+
+  DISPATCHING_BATCH -> DISPATCHING_BATCH: "sleep(5s stagger)" {
+    style: {
+      stroke: "#2563EB"
+    }
+  }
+
+  DISPATCHING_BATCH -> MONITORING: "Done (pools healthy)"
+  DISPATCHING_BATCH -> WAITING_FOR_REFILL: "Done (other pool waiting)"
+
+  DISPATCHING_BATCH -> BREAKER_429: "HTTP 429 / RESOURCE_EXHAUSTED" {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+    }
+  }
+  BREAKER_429 -> WAITING_FOR_REFILL: "Re-arm pool &\npending queue" {
+    style: {
+      stroke: "#DC2626"
+      stroke-width: 2
+    }
+  }
+}
+
+faults: "Sidecar Transport & Schema Faults" {
+  style: {
+    fill: "#FFFDF7"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 12
+    font-color: "#334155"
+    bold: true
+  }
+
+  API_DARK: "API_DARK\nHub unreachable or\nGetUserStatus returned null\nRediscovers Hub next tick" {
+    class: fault_dark
+  }
+
+  SCHEMA_DRIFT: "SCHEMA_DRIFT\nGetUserStatus schema mismatch\nor HTTP 400/404/501\nLogged to sidecar.log & state.json" {
+    class: fault_drift
+  }
+}
+
+pool_tracker -> hub_fsm.MONITORING: "Independent gemini &\n3p snapshots per tick" {
+  style: {
+    stroke: "#059669"
+    stroke-dash: 3
+  }
+}
+
+hub_fsm.MONITORING -> faults.API_DARK: "Hub unreachable" {
+  style: {
+    stroke: "#EA580C"
+    stroke-dash: 3
+  }
+}
+faults.API_DARK -> hub_fsm.MONITORING: "Hub rediscovered" {
+  style: {
+    stroke: "#059669"
+  }
+}
+hub_fsm.MONITORING -> faults.SCHEMA_DRIFT: "Schema drift" {
+  style: {
+    stroke: "#BE185D"
+    stroke-dash: 3
+  }
+}

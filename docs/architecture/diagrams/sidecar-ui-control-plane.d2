@@ -1,0 +1,179 @@
+direction: down
+
+title: "Antigravity App Native Plugin — Sidecar UI & Control Plane (v0.9.0)" {
+  near: top-center
+  shape: text
+  style: {
+    font-size: 22
+    bold: true
+    font-color: "#0F172A"
+  }
+}
+
+desktop: "Antigravity.app Desktop UI" {
+  direction: right
+  style: {
+    fill: "#EFF6FF"
+    stroke: "#2563EB"
+    stroke-width: 2
+    border-radius: 10
+    font-color: "#1E3A8A"
+    bold: true
+  }
+
+  sidebar: "Sidebar Plugins Tab\nSIDECAR_UI_ENTRYPOINT_SIDEBAR\npath: /?view=sidebar" {
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#93C5FD"
+      border-radius: 8
+    }
+  }
+
+  toolbar: "Chat Side Pane & Toolbar Icon\nSIDECAR_UI_ENTRYPOINT_AUX_PANE\nshow_in_toolbar: true, path: /" {
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#93C5FD"
+      border-radius: 8
+    }
+  }
+
+  skill: "/credit-resumer Skill & Pill\nsidecar://antigravity-credit-resumer/resumer/" {
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#93C5FD"
+      border-radius: 8
+    }
+  }
+}
+
+sidecar: "Persistent Sidecar (sidecar.js)" {
+  direction: right
+  style: {
+    fill: "#F1F5F9"
+    stroke: "#0F172A"
+    stroke-width: 2
+    border-radius: 10
+    font-color: "#0F172A"
+    font-size: 15
+    bold: true
+  }
+
+  http: "Loopback HTTP Server\nANTIGRAVITY_SIDECAR_WEB_PORT\n(fallback: 0)" {
+    style: {
+      fill: "#0F172A"
+      stroke: "#334155"
+      border-radius: 8
+      font-color: "#F8FAFC"
+      font-size: 13
+    }
+  }
+
+  bridge: "Preload & Theme Bridge\nGET /preload.js (sidecar_sdk)\nsetTabTitle() + Host Theme" {
+    style: {
+      fill: "#1E293B"
+      stroke: "#475569"
+      border-radius: 8
+      font-color: "#F8FAFC"
+      font-size: 13
+    }
+  }
+
+  auth: "Sidecar Token Guard\nX-Sidecar-Token Auth\n(HTTP 401 on mismatch)" {
+    style: {
+      fill: "#1E293B"
+      stroke: "#F59E0B"
+      border-radius: 8
+      font-color: "#FEF3C7"
+      font-size: 13
+    }
+  }
+
+  engine: "Multi-Chat Hub Engine\nDual-Window + Zombie Fence\nOverflow Fuse + 5s Stagger" {
+    style: {
+      fill: "#1E293B"
+      stroke: "#10B981"
+      border-radius: 8
+      font-color: "#ECFDF5"
+      font-size: 13
+    }
+  }
+
+  http -> bridge: "HTML + /preload.js"
+  http -> auth: "POST /api/*"
+  auth -> engine: "Hot-Reload / Ack"
+}
+
+targets: "Local Persistence & Hub RPC Boundary (127.0.0.1)" {
+  direction: right
+  style: {
+    fill: "#FFFFFF"
+    stroke: "#CBD5E1"
+    stroke-dash: 4
+    border-radius: 10
+    font-color: "#334155"
+    bold: true
+  }
+
+  local_store: "Local State & CLI (~/.gemini/antigravity-credit-resumer/)" {
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#059669"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#065F46"
+      bold: true
+    }
+
+    json_files: "state.json & config.json\nAtomic temp + renameSync" {
+      style: {
+        fill: "#FFFFFF"
+        stroke: "#6EE7B7"
+        border-radius: 8
+      }
+    }
+
+    claims: "claims/*.lock\nO_CREAT | O_EXCL (0600)" {
+      style: {
+        fill: "#FFFFFF"
+        stroke: "#6EE7B7"
+        border-radius: 8
+      }
+    }
+
+    cli: "agy-resumer status [--json]\nZero-Network File-Backed CLI" {
+      style: {
+        fill: "#FFFFFF"
+        stroke: "#6EE7B7"
+        border-radius: 8
+      }
+    }
+
+    json_files -> cli: "Read-Only"
+  }
+
+  hub_rpc: "Antigravity Hub Language Server (127.0.0.1)" {
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 2
+      border-radius: 10
+      font-color: "#92400E"
+      bold: true
+    }
+
+    rpcs: "Connect-RPC (POST + CSRF)\nGetUserStatus & RetrieveUserQuotaSummary\nGetAllCascadeTrajectories\nSendUserCascadeMessage" {
+      style: {
+        fill: "#FFFFFF"
+        stroke: "#FCD34D"
+        border-radius: 8
+      }
+    }
+  }
+}
+
+desktop.sidebar -> sidecar.http: "GET /?view=sidebar"
+desktop.toolbar -> sidecar.http: "GET / + sidecar.fetch"
+desktop.skill -> targets.local_store.cli: "status [--json]"
+sidecar.engine -> targets.local_store.json_files: "Atomic Snapshot"
+sidecar.engine -> targets.local_store.claims: "Acquire Lock"
+sidecar.engine -> targets.hub_rpc.rpcs: "Loopback Connect-RPC"
